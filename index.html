@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MFC TRACKER</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--tx:#14202b;--mu:#5d6b78;--bd:#d6dde3;--pr:#0e6e8c;--hd:#14202b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+nav{display:flex;gap:4px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--bd);overflow-x:auto}
+nav button{border:0;background:none;color:var(--mu);padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--pr);border-color:var(--pr)}
+main{padding:16px;max-width:1500px;margin:auto}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.k{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--pr);border-radius:6px;padding:12px 14px}
+.k b{display:block;font-size:28px}.k small{color:var(--mu)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:14px}
+.c h3{margin:0 0 10px;font-size:15px}.mu{color:var(--mu)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:5px;background:var(--card);color:var(--tx);width:100%}
+.bar input,.bar select{width:auto;flex:1;min-width:140px}
+button.p,button.s{font:inherit;font-weight:600;border-radius:5px;padding:8px 14px;cursor:pointer;border:1px solid var(--pr)}
+button.p{background:var(--pr);color:#fff}button.s{background:none;color:var(--pr)}
+.w{overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:9px 11px;text-align:start;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{background:var(--bg);color:var(--mu);font-weight:600;position:sticky;top:0}
+.b{color:#fff;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600}
+td button{border:0;background:none;cursor:pointer;font-size:15px}
+.em{padding:34px;text-align:center;color:var(--mu)}
+dialog{border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);width:min(640px,94vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+#map{height:calc(100vh - 220px);min-height:420px;border:1px solid var(--bd);border-radius:6px}
+#map{direction:ltr}#hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hb{background:none;border:1px solid #fff7;color:#fff;border-radius:5px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
+#lg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:2000}#lg.on{display:flex}
+th[onclick]{cursor:pointer;user-select:none}th i{font-style:normal;font-size:10px;margin-inline-start:4px}
+#po{display:none}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 18px;border-radius:6px;z-index:3000}
+@media print{header,nav,.bar,#lg,.ac,.noprint{display:none!important}#po{display:block;margin-bottom:12px}body{background:#fff;color:#000}.c,.k,tr{break-inside:avoid}.w{overflow:visible}}
+label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}
+:root{--c2:#f1f5f9;--hd2:#1f3a52;--sh:0 14px 24px -12px rgba(20,40,60,.5),0 2px 4px rgba(20,40,60,.12)}
+html[data-theme=dark]{--bg:#0d141b;--card:#17212b;--c2:#1d2a36;--tx:#e6edf3;--mu:#8fa0af;--bd:#2a3744;--pr:#3aa6c8;--hd:#0a1015;--hd2:#12202c;--sh:0 14px 24px -12px #000,0 2px 4px #0007}
+html[data-theme=midnight]{--bg:#120f2b;--card:#1d1943;--c2:#292360;--tx:#ebe8ff;--mu:#a29ed0;--bd:#38327a;--pr:#8b7bff;--hd:#0c0a20;--hd2:#2a2168;--sh:0 14px 24px -12px #05030f,0 2px 4px #0008}
+html[data-theme=sepia]{--bg:#f1e7d3;--card:#fbf5e6;--c2:#f1e5c8;--tx:#3b2f1e;--mu:#7d6b52;--bd:#dccfb2;--pr:#a0612b;--hd:#4a3820;--hd2:#6b4e2b;--sh:0 14px 24px -12px rgba(74,56,32,.5),0 2px 4px rgba(74,56,32,.15)}
+body{background:radial-gradient(circle at 15% 0,var(--c2),var(--bg) 65%) fixed}
+nav{box-shadow:0 6px 12px -8px rgba(0,0,0,.4)}nav button span{margin-inline-end:6px}
+.c,.k,.w,dialog{background:linear-gradient(160deg,var(--card),var(--c2));box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.2)}
+.k{border-left:1px solid var(--bd);border-top:5px solid var(--pr);transition:transform .2s}.k:hover{transform:translateY(-5px) scale(1.02)}
+button.p{background:linear-gradient(180deg,color-mix(in srgb,var(--pr) 78%,#fff),var(--pr));border:0;box-shadow:0 4px 0 color-mix(in srgb,var(--pr) 60%,#000),0 10px 14px -6px rgba(0,0,0,.45)}
+button.s{background:var(--card);color:var(--pr);box-shadow:0 3px 0 var(--bd),0 8px 10px -6px rgba(0,0,0,.35)}
+button.p:active,button.s:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bd)}
+button:disabled{opacity:.45}
+.grid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}.grid>.c{min-width:0}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ch h3{margin:0}.ch button{padding:2px 9px;margin-inline-start:4px}
+.cv{position:relative;height:270px}#c1{filter:drop-shadow(0 12px 8px rgba(0,0,0,.35))}
+.rc{display:flex;gap:6px;align-items:center}.rc select{width:auto}.fl{margin-bottom:14px}
+.hb{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:5px 13px;color:#fff;font-size:13px;box-shadow:0 4px 8px -4px rgba(0,0,0,.5);opacity:1}
+button.hb:hover{background:rgba(255,255,255,.22)}.hb.out{background:rgba(209,69,59,.45)}
+.av{width:24px;height:24px;border-radius:50%;background:var(--pr);display:grid;place-items:center;font-size:12px}
+.sw{display:flex;gap:7px;align-items:center;padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.12);opacity:1}
+.sw i{width:17px;height:17px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer;box-shadow:0 3px 4px rgba(0,0,0,.45);transition:transform .15s}.sw i:hover{transform:scale(1.2)}.sw i.on{outline:2px solid #fff;outline-offset:2px}
+.app{display:flex;min-height:100vh}
+.cn{flex:1;min-width:0}
+#sb{width:232px;flex:none;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:16px;padding:18px 12px;overflow:auto;color:#fff;background:linear-gradient(180deg,var(--hd),var(--hd2));box-shadow:0 0 28px -6px rgba(0,0,0,.6)}
+.br h1{margin:0;font-size:20px;letter-spacing:.5px}.br span{display:block;opacity:.65;font-size:11.5px;margin-top:3px}
+#sb #nav{flex:1;flex-direction:column;gap:7px;padding:0;background:none;border:0;box-shadow:none;overflow:visible}
+#sb #nav button{width:100%;display:flex;align-items:center;gap:11px;text-align:start;border:0;border-radius:12px;padding:12px 13px;color:#cfe0ee;transition:.15s}
+#sb #nav button:hover{background:rgba(255,255,255,.1);color:#fff}
+#sb #nav button.on{background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.1));color:#fff;box-shadow:0 6px 12px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+#sb #nav button span{font-size:19px;margin:0}#nav em{font-style:normal}
+#sb #hr{flex-direction:column;align-items:stretch;gap:9px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}
+#sb .hb,#sb .sw{justify-content:center}
+.top{display:flex;align-items:center;gap:12px;padding:16px 20px 0}.top h2{margin:0 auto 0 0;font-size:22px;margin-inline-end:auto}.top h2 span{margin-inline-end:6px}
+.hm{display:none;order:0;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:5px 12px;font-size:18px;cursor:pointer;box-shadow:0 3px 0 var(--bd)}
+#map{height:calc(100vh - 200px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:20px;padding:6px 15px;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 3px 0 var(--bd)}
+.chip i{width:9px;height:9px;border-radius:50%}.chip b{opacity:.75}
+.chip.on{background:var(--pr);color:#fff;border-color:var(--pr);transform:translateY(2px);box-shadow:none}
+@media(max-width:820px){.hm{display:block}.app{display:block}#sb{position:fixed;inset-inline-start:0;top:0;z-index:1500;width:250px;transform:translateX(-110%);transition:transform .25s}html[dir=rtl] #sb{transform:translateX(110%)}#sb.open{transform:none!important;box-shadow:0 0 32px rgba(0,0,0,.55)}}
+@media print{#sb,.top{display:none!important}.app{display:block}}
+.chips label{margin:0;align-self:center;color:var(--mu)}.chips select{width:auto}.k[onclick]{cursor:pointer}
+td{max-width:300px;overflow:hidden;text-overflow:ellipsis}textarea{resize:vertical}
+td[data-c]{cursor:text}td[data-c]:hover{background:color-mix(in srgb,var(--pr) 13%,transparent)}
+td input,td select{padding:4px 6px;min-width:115px;width:100%}
+.exg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.exg button{padding:12px}
+@media print{body.pp .app{display:none!important}}
+th{z-index:2}#tb{max-height:calc(100vh - 280px)}
+.fz{position:sticky;z-index:1;background:var(--card)}th.fz{z-index:3;background:var(--bg)}
+.g{background:color-mix(in srgb,#2e9e5b 28%,var(--card))}.y{background:color-mix(in srgb,#e0a800 34%,var(--card))}.r{background:color-mix(in srgb,#d1453b 32%,var(--card))}
+.ck{width:34px;text-align:center}.ck input{width:auto}.pin{opacity:.3;cursor:pointer;margin-inline-start:6px;font-size:11px}.pin.on,th:hover .pin{opacity:1}
+.al{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}.al:last-child{border:0}.grow{flex:1}
+#bk b{align-self:center}
+@media print{.ck,.pin,#ub{display:none!important}}
+.mapnote{position:absolute;z-index:999;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);color:var(--tx);padding:12px 18px;border-radius:10px;box-shadow:var(--sh);text-align:center;max-width:80%}
+</style></head><body>
+<div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
+<div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><button id="ub" class="s" onclick="undo()" style="display:none">↩ Undo</button><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
+<dialog id="m"></dialog>
+<div id="po"></div>
+<div id="lg"></div>
+<script>
+const ST=['Accepted','Pending'],
+COL={Pending:'#d98e04',Done:'#2e9e5b'};
+const IQ=['Baghdad', 'Basra', 'Nineveh', 'Erbil', 'Sulaymaniyah', 'Duhok', 'Kirkuk', 'Anbar', 'Diyala', 'Salah al-Din', 'Babil', 'Karbala', 'Najaf', 'Al-Qadisiyah', 'Al-Muthanna', 'Dhi Qar', 'Maysan', 'Wasit'];
+COL.Accepted='#2e9e5b';COL['Done and uploaded']='#2e9e5b';COL['Done not uploaded']='#e07b00';
+const T={
+ sites:{t:'Sites',f:[['id','Site ID'],['gov','Governorate',IQ],['lat','Latitude','n'],['lon','Longitude','n'],['scope','Main Scope',['FTK','TDD','MM','4th Sector']],['smp','SMP ID'],['ndpd','NDPD Status',['Done','Pending']],['idate','Installation Date','d'],['photo','Photo Report',['Done not uploaded','Done and uploaded','Pending']],['snag','PR snags','sn'],['status','ATP status','st'],['map','Show on Map','yn'],['team','Team'],['notes','Notes']]},
+ links:{t:'Microwave',f:[['id','Link ID'],['smp','SMP ID'],['city','Governorate',IQ],['a','Site A'],['la','Lat A','n'],['oa','Long A','n'],['b','Site B'],['lb','Lat B','n'],['ob','Long B','n'],['sol','Solution'],['sub','Team'],['idate','Installation Date','d'],['status','ATP status','st'],['ndpd','NDPD Status',['Done','Pending']],['map','Show on Map','yn'],['notes','Notes']],
+ show:['id','smp','city','a','la','oa','b','lb','ob','sol','sub','idate','status','ndpd','km','az','map','notes']}
+};
+T.sites.cd=['photo','Done not uploaded','snag','Please enter the reason (PR snags).'];
+T.tags={t:'TAGs',f:[['id','Code'],['gov','Governorate',IQ],['sub','Subcon'],['aaob','AAOB tag'],['aaobsn','AAOB SN'],['amia','AMIA tag'],['aim','AMIA SN'],['status','Status',['Done','Pending']],['reason','Pending reason','sn']],cd:['status','Pending','reason','Please enter the reason (why Pending).'],show:['id','gov','sub','aaob','aaobsn','amia','aim','status','reason']};
+T.sites.show=['id','gov','lat','lon','scope','smp','ndpd','idate','photo','snag','status','map','team','notes'];
+let mp=null,mt='all',ft='';
+let D;try{D=JSON.parse(localStorage.getItem('mfc'))}catch(e){}
+D=D||{sites:[],links:[]};D.tags=D.tags||[];
+let tab='home',q='',fs='',ed=null;
+const $=s=>document.querySelector(s),
+esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bdg=s=>s?`<span class="b" style="background:${COL[s]||'#7a8793'}">${esc(s)}</span>`:'';
+function save(){try{localStorage.setItem('mfc',JSON.stringify(D))}catch(e){}}
+function calc(r){
+ const [a,b,c,d]=[r.la,r.oa,r.lb,r.ob].map(parseFloat);
+ if([a,b,c,d].some(isNaN))return{km:'',az:''};
+ const t=x=>x*Math.PI/180,dl=t(d-b),p1=t(a),p2=t(c),
+ h=Math.sin(t(c-a)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+ return{km:(12742*Math.asin(Math.sqrt(h))).toFixed(2),
+ az:((Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))*180/Math.PI+360)%360).toFixed(1)};
+}
+function count(arr,f){const o={};arr.forEach(x=>{const k=f(x)||'—';o[k]=(o[k]||0)+1});return o}
+function list(k){
+ return`${chips(k)}<div class="bar"><input id="q" placeholder="Search..." value="${esc(q)}" oninput="q=this.value;pg=0;tbl('${k}')">
+ 
+ ${can('edit')?`<button class="p" onclick="openF('${k}',-1)">+ Add ${NS[k]}</button>`:''}
+ ${can('export')?`<button class="s" onclick="exOpen('${k}')">Export</button>`:''}
+ ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button><button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly.</p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div>`;
+}
+function vrows(k){
+ const rows=D[k].map((r,i)=>[{...r,...(k=='links'?calc(r):{})},i])
+  .filter(([r])=>(!fs||r[CF[k]]==fs)&&(!q||JSON.stringify(r).toLowerCase().includes(q.toLowerCase())));
+ if(so)rows.sort(([a],[b])=>{const x=a[so.c],y=b[so.c],nx=parseFloat(x),ny=parseFloat(y);return(x!==''&&y!==''&&!isNaN(nx)&&!isNaN(ny)?nx-ny:String(x==null?'':x).localeCompare(String(y==null?'':y),undefined,{numeric:true}))*so.d});
+ return rows;
+}
+function tbl(k){
+ const f=T[k].f,names=Object.fromEntries(f.map(x=>[x[0],x[1]]));names.km='Distance (km)';names.az='Azimuth';
+ const rows=vrows(k),sh=T[k].show;
+ const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/PS));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
+ const vis=printing?rows:rows.slice(pg*PS,pg*PS+PS);
+ $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
+ ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}"${can('edit')&&c!='km'&&c!='az'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${esc(r[c])}</td>`).join('')}
+ <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${pgs>1&&!printing?`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center"><button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}')">Previous</button><span class="mu">${tr('Page')} ${pg+1} / ${pgs} (${tot})</span><button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}')">Next</button></div>`:''}`
+ :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
+ frz(k);bulkBar(k);
+}
+function openF(k,i){
+ if(!can('edit'))return;
+ ed=[k,i];const r=i<0?(k=='tags'?{}:{status:'Pending',map:'Yes',photo:'Pending',ndpd:'Pending'}):D[k][i];
+ $('#m').innerHTML=`<h3 style="margin:0">${i<0?'Add':'Edit'} ${NS[k]}</h3><div class="fg">
+ ${T[k].f.map(([n,l,t])=>{
+ const ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?['',...t]:null,v=r[n]==null?'':r[n];
+ if(ops&&v&&!ops.includes(v))ops.push(v);
+ return`<div id="w_${n}" ${T[k].cd&&n==T[k].cd[2]&&r[T[k].cd[0]]!=T[k].cd[1]?'style="display:none"':''}><label>${l}</label>${ops?`<select id="f_${n}" ${T[k].cd&&n==T[k].cd[0]?'onchange="pch()"':''}>${ops.map(o=>`<option ${v==o?'selected':''}>${o}</option>`).join('')}</select>`
+ :t=='sn'?`<textarea id="f_${n}" rows="2" placeholder="${n=='snag'?'Why was it not uploaded?':'Why is it pending?'}">${esc(v)}</textarea>`
+ :`<input id="f_${n}" ${t=='n'?'type="number" step="any"':t=='d'?'type="date"':''} value="${esc(v)}">`}</div>`}).join('')}</div>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="sv()">Save changes</button></div>`;
+ openM();
+}
+function pch(){const c=T[ed[0]].cd,s=$('#f_'+c[0]).value==c[1];$('#w_'+c[2]).style.display=s?'':'none';if(s)$('#f_'+c[2]).focus()}
+function sv(){
+ if(!can('edit'))return;
+ const [k,i]=ed,r={};
+ T[k].f.forEach(([n])=>r[n]=$('#f_'+n).value.trim());
+ if(!r.id)return alert(tr('ID is required.'));
+ const c=T[k].cd;if(c){if(r[c[0]]==c[1]&&!r[c[2]])r[c[2]]=NR;if(r[c[0]]!=c[1])r[c[2]]=''}
+ if(D[k].some((x,j)=>x.id==r.id&&j!=i))return alert(tr('This ID already exists.'));
+ r._u=tdy();snap();if(i<0){r._c=tdy();D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
+ logA(i<0?'Added':'Edited',k,r.id);save();$('#m').close();render();
+}
+function pin(k,i){ft=D[k][i].id;fs='';q='';tab='map';render()}
+function del(k,i){if(!can('del'))return;if(confirm(tr('Delete')+' '+D[k][i].id+'?'))toTrash(k,[i])}
+function mapView(){
+ return`<div class="bar"><select onchange="mt=this.value;drawMap()">
+ <option value="all" ${mt=='all'?'selected':''}>Sites + Links</option><option value="sites" ${mt=='sites'?'selected':''}>Sites only</option><option value="links" ${mt=='links'?'selected':''}>Links only</option></select>
+ <select onchange="fs=this.value;drawMap()"><option value="">All status</option>${ST.map(s=>`<option ${fs==s?'selected':''}>${s}</option>`).join('')}</select>
+ <input id="ms" placeholder="Show one site or link only (ID or name)..." value="${esc(ft)}" oninput="ft=this.value;drawMap()">
+ <button class="s" onclick="ft='';$('#ms').value='';drawMap()">Show all</button>
+ <button class="s" onclick="shot(1)">Copy as image</button><button class="s" onclick="shot(0)">Save PNG</button>
+ <span class="mu" id="mc" style="align-self:center"></span></div><div id="map"></div>`;
+}
+function drawMap(){
+ if(typeof L=='undefined'){$('#map').innerHTML='<div class="em">The map did not load. Check the internet connection and refresh.</div>';return}
+ if(mp){mp.remove();mp=null}
+ mp=L.map('map',{preferCanvas:true});
+ const tl=(u,a)=>L.tileLayer(u,{maxZoom:19,crossOrigin:true,attribution:a}),
+ BL={Street:tl('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'),Light:tl('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png','© OpenStreetMap © CARTO'),Satellite:tl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles © Esri')};
+ let cur=BL[localStorage.getItem('mfc_base')]||BL.Street,okT=0,badT=0;cur.addTo(mp);
+ Object.values(BL).forEach(l=>{l.on('tileload',()=>okT++);l.on('tileerror',()=>{badT++;
+  if(!okT&&badT==4&&cur==BL.Street){mp.removeLayer(cur);cur=BL.Light;cur.addTo(mp);toast('Switched to another map style because the first one did not load.')}
+  else if(!okT&&badT==12&&$('#map')){const n=document.createElement('div');n.className='mapnote';n.textContent=tr('The map background is blocked in this view. Open the site from its GitHub link in your browser.');$('#map').appendChild(n)}})});
+ L.control.layers(BL).addTo(mp);mp.on('baselayerchange',e=>{cur=e.layer;try{localStorage.setItem('mfc_base',e.name)}catch(x){}});
+ const ok=(...v)=>v.every(x=>x!==''&&x!=null&&!isNaN(parseFloat(x))),pts=[];let ns=0,nl=0,miss=0,last=null;
+ const sel=x=>(!fs||x.status==fs)&&(ft?[x.id,x.name,x.smp,x.a,x.b].join(' ').toLowerCase().includes(ft.toLowerCase()):x.map!='No');
+ const dot=(p,c,r)=>L.circleMarker(p,{radius:r,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(mp);
+ if(mt!='links')D.sites.filter(sel).forEach(s=>{
+  if(!ok(s.lat,s.lon)){miss++;return}
+  const p=[+s.lat,+s.lon];pts.push(p);ns++;
+  last=dot(p,COL[s.status]||'#7a8793',8).bindTooltip(esc(s.id)).bindPopup(`<b>${esc(s.id)}</b> ${esc(s.smp)}<br>${esc(s.gov)} ${esc(s.scope)} ${esc(s.team)}<br>${esc(s.status)}<br>${esc(s.notes)}`);
+ });
+ if(mt!='sites')D.links.filter(sel).forEach(l=>{
+  if(!ok(l.la,l.oa,l.lb,l.ob)){miss++;return}
+  const a=[+l.la,+l.oa],b=[+l.lb,+l.ob],c=calc(l),col=COL[l.status]||'#7a8793';pts.push(a,b);nl++;
+  last=L.polyline([a,b],{color:col,weight:3}).addTo(mp).bindTooltip(esc(l.id)).bindPopup(`<b>${esc(l.id)}</b><br>${esc(l.a)} ⇄ ${esc(l.b)}<br>${c.km} km, Az ${c.az}°<br>${esc(l.status)}`);
+  dot(a,col,5);dot(b,col,5);
+ });
+ pts.length?mp.fitBounds(pts,{padding:[30,30],maxZoom:15}):mp.setView([33.3,44.4],6);
+ if(ns+nl==1&&last)last.openPopup();
+ $('#mc').textContent=lang=='ar'?ns+' موقع، '+nl+' رابط'+(miss?' - '+miss+' بدون إحداثيات':''):ns+' sites, '+nl+' links shown'+(miss?' - '+miss+' without coordinates':'');
+}
+function render(){
+ head();
+ if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return loginView()}
+ if((tab=='users'||tab=='log')&&!can('users'))tab='dash';
+ if(tab=='trash'&&!can('edit'))tab='home';
+ purge();
+ $('#nav').innerHTML=[['home','Home'],['dash','Dashboard'],['sites','Sites'],['links','Microwave'],['tags','TAGs'],['map','Map']].concat(can('edit')?[['trash','Trash']]:[]).concat(can('users')?[['users','Users'],['log','Activity']]:[]).map(([id,l])=>`<button class="${tab==id?'on':''}" onclick="tab='${id}';q='';fs='';ft='';pg=0;so=null;render()"><span>${NI[id]}</span><em>${l}</em></button>`).join('');
+ $('#pt').innerHTML='<span>'+NI[tab]+'</span> '+{home:'Home',dash:'Dashboard',sites:'Sites',links:'Microwave',tags:'TAGs',map:'Map',trash:'Trash',users:'Users',log:'Activity'}[tab];
+ $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?logView():tab=='trash'?trashView():list(tab);
+ if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);
+ $('#sb').classList.remove('open');
+ $('#ub').style.display=can('edit')&&UN.length?'':'none';
+}
+/* ===== language ===== */
+let lang=localStorage.getItem('mfc_lang')||'en';
+const AR={'Dashboard':'لوحة التحكم','Sites':'المواقع','Microwave':'المايكروويف','Map':'الخريطة','Users':'المستخدمين','Microwave links':'روابط المايكروويف','Done':'مكتمل','In progress':'قيد التنفيذ','In Progress':'قيد التنفيذ','Pending':'معلّق','Rejected':'مرفوض','Sites by status':'المواقع حسب الحالة','Links by status':'الروابط حسب الحالة','Sites by governorate':'المواقع حسب المحافظة','Links by city':'الروابط حسب المدينة','Team performance (% done)':'أداء الفرق (% مكتمل)','Added per month':'المضاف شهرياً','No data yet.':'لا توجد بيانات بعد.','All status':'كل الحالات','Search...':'بحث...','+ Add site':'+ إضافة موقع','+ Add link':'+ إضافة رابط','Export CSV':'تصدير CSV','Add site':'إضافة موقع','Edit site':'تعديل الموقع','Add link':'إضافة رابط','Edit link':'تعديل الرابط','Cancel':'إلغاء','Save changes':'حفظ التعديلات','Save':'حفظ','Show all':'عرض الكل','Sites + Links':'المواقع + الروابط','Sites only':'المواقع فقط','Links only':'الروابط فقط','Show one site or link only (ID or name)...':'عرض موقع أو رابط واحد فقط (الرقم أو الاسم)...','Site ID':'رقم الموقع','Site Name':'اسم الموقع','Governorate':'المحافظة','Team':'الفريق','Latitude':'خط العرض','Longitude':'خط الطول','Status':'الحالة','Show on Map':'إظهار على الخريطة','Notes':'ملاحظات','MLL Link ID':'رقم الرابط','Site A':'الموقع A','Lat A':'عرض A','Long A':'طول A','Site B':'الموقع B','Lat B':'عرض B','Long B':'طول B','City':'المدينة','Solution':'الحل','Subcontractor':'المقاول','RFA Status':'حالة RFA','Distance (km)':'المسافة (كم)','Azimuth':'الاتجاه','Yes':'نعم','No':'لا','Nothing here yet. Press "Add" to create the first record.':'لا يوجد شيء بعد. اضغط "إضافة" لإنشاء أول سجل.','No results. Change the search or filter.':'لا توجد نتائج. غيّر البحث أو الفلتر.','Show on map':'عرض على الخريطة','Edit':'تعديل','Delete':'حذف','Log out':'تسجيل الخروج','Sign in':'تسجيل الدخول','Username':'اسم المستخدم','Password':'كلمة المرور','Full name':'الاسم الكامل','Role':'الصلاحية','Active':'فعّال','Admin':'مدير النظام','Manager':'مشرف','Viewer':'مشاهد','Welcome. Create the first admin account to start.':'أهلاً. أنشئ حساب المدير الأول للبدء.','Create admin account':'إنشاء حساب المدير','Incorrect username or password.':'اسم المستخدم أو كلمة المرور غير صحيحة.','+ Add user':'+ إضافة مستخدم','Add user':'إضافة مستخدم','Reset password':'تغيير كلمة المرور','Leave empty to keep the current one':'اتركها فارغة للإبقاء على الحالية','Admin: everything. Manager: add, edit, export. Viewer: read only.':'مدير النظام: كل الصلاحيات. مشرف: إضافة وتعديل وتصدير. مشاهد: قراءة فقط.','ID is required.':'الرقم مطلوب.','This ID already exists.':'هذا الرقم موجود مسبقاً.','All fields are required.':'كل الحقول مطلوبة.','This username already exists.':'اسم المستخدم موجود مسبقاً.','At least one active admin is required.':'لازم يبقى مدير واحد فعّال على الأقل.','You cannot do this to your own account.':'ما تكدر تسوي هذا لحسابك.','Activity':'سجل النشاط','Time':'الوقت','User':'المستخدم','Action':'الإجراء','Type':'النوع','Added':'إضافة','Edited':'تعديل','Deleted':'حذف','Imported':'استيراد','Restored':'استرجاع','Backup':'نسخة احتياطية','No activity yet.':'لا يوجد نشاط بعد.','Print / PDF':'طباعة / PDF','Download backup':'تنزيل نسخة احتياطية','Restore backup':'استرجاع نسخة احتياطية','Replace all current data with this backup?':'تستبدل كل البيانات الحالية بهذه النسخة؟','This is not a valid backup file.':'هذا الملف مو نسخة احتياطية صالحة.','Export Excel':'تصدير Excel','Template':'قالب Excel','Import Excel':'استيراد Excel','Excel library did not load. Check the internet connection.':'مكتبة Excel ما تحمّلت. تأكد من الإنترنت.','Could not read this file. Use the template.':'ما كدرت أقرا الملف. استعمل القالب.','Copy as image':'نسخ كصورة','Save PNG':'حفظ PNG','Image copied. Paste it where you want.':'اننسخت الصورة. الصقها وين ما تريد.','Could not copy, so the image was saved instead.':'ما كدرت أنسخ، فانحفظت الصورة بدلها.','Could not capture the map. Try again.':'ما كدرت ألتقط الخريطة. جرب مرة ثانية.','Screenshot library did not load. Check the internet connection.':'مكتبة اللقطة ما تحمّلت. تأكد من الإنترنت.','Previous':'السابق','Next':'التالي','Page':'صفحة','Required. If this ID already exists the record is updated, otherwise a new one is added.':'مطلوب. إذا الرقم موجود يتحدّث السجل، وإذا لا ينضاف سجل جديد.'};
+const tr=s=>lang=='ar'&&AR[s]||s;
+function setLang(l){localStorage.setItem('mfc_lang',l);location.reload()}
+function trDom(){
+ if(lang!='ar')return;
+ mo.disconnect();
+ document.querySelectorAll('option').forEach(o=>{const t=o.textContent.trim();if(AR[t]){const v=o.value;o.value=v;o.textContent=AR[t]}});
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){const t=n.nodeValue.trim();if(AR[t])n.nodeValue=n.nodeValue.replace(t,AR[t])}
+ document.querySelectorAll('[placeholder],[title]').forEach(e=>['placeholder','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&AR[v])e.setAttribute(a,AR[v])}));
+ mo.observe(document.body,{childList:true,subtree:true});
+}
+const mo=new MutationObserver(trDom);
+/* ===== users & permissions ===== */
+const RL={admin:'Admin',manager:'Manager',viewer:'Viewer'};
+let U;try{U=JSON.parse(localStorage.getItem('mfc_users'))}catch(e){}U=U||[];
+let me=U.find(z=>z.u==localStorage.getItem('mfc_me')&&z.on)||null;
+const saveU=()=>{try{localStorage.setItem('mfc_users',JSON.stringify(U))}catch(e){}};
+const can=a=>!!me&&(me.role=='admin'||(me.role=='manager'&&a!='del'&&a!='users')||a=='view');
+const admins=()=>U.filter(x=>x.role=='admin'&&x.on).length;
+async function hs(u,p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mfc|'+u.toLowerCase()+'|'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function loginView(){
+ const f=!U.length;
+ $('#lg').className='on';
+ $('#lg').innerHTML=`<div class="c" style="width:min(380px,92vw)"><h2 style="margin:0 0 4px">MFC TRACKER</h2>
+ <p class="mu" style="margin:0 0 12px">${f?'Welcome. Create the first admin account to start.':'Sign in'}</p>
+ ${f?'<label>Full name</label><input id="lf">':''}<label>Username</label><input id="lu" autocomplete="username">
+ <label style="margin-top:8px">Password</label><input id="lp" type="password" autocomplete="current-password">
+ <p id="le" style="color:#d1453b;min-height:20px;margin:6px 0"></p>
+ <button class="p" style="width:100%" onclick="doLogin()">${f?'Create admin account':'Sign in'}</button>
+ <p class="mu" style="font-size:12px;margin:14px 0 0">Created by Hussein ALHALBOOSI</p></div>`;
+}
+async function doLogin(){
+ if(!(window.crypto&&crypto.subtle))return alert('Please open the site from its https link.');
+ const u=$('#lu').value.trim(),p=$('#lp').value;if(!u||!p)return;
+ const h=await hs(u,p);
+ if(!U.length){U.push({name:$('#lf').value.trim()||u,u,h,role:'admin',on:true});saveU();return enter(U[0])}
+ const x=U.find(z=>z.u.toLowerCase()==u.toLowerCase()&&z.h==h&&z.on);
+ x?enter(x):$('#le').textContent='Incorrect username or password.';
+}
+function enter(x){me=x;localStorage.setItem('mfc_me',x.u);$('#lg').className='';tab='home';render()}
+function logout(){localStorage.removeItem('mfc_me');me=null;render()}
+function usersView(){
+ return`<div class="bar"><button class="p" onclick="openU(-1)">+ Add user</button><span class="mu" style="align-self:center">Admin: everything. Manager: add, edit, export. Viewer: read only.</span></div>
+ <div class="w"><table><tr><th>Full name</th><th>Username</th><th>Role</th><th>Active</th><th></th></tr>
+ ${U.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td>
+ <td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td>
+ <td><button title="Reset password" onclick="openU(${i})">🔑</button><button title="Delete" onclick="delU(${i})">🗑️</button></td></tr>`).join('')}</table></div>`;
+}
+function setRole(i,r){const x=U[i];if(x.role=='admin'&&r!='admin'&&admins()<2)alert(tr('At least one active admin is required.'));else{x.role=r;saveU();logA('Edited','users',x.u)}render()}
+function setOn(i,v){const x=U[i];if(!v&&(x==me||(x.role=='admin'&&admins()<2)))alert(tr('You cannot do this to your own account.'));else{x.on=v;saveU()}render()}
+function delU(i){const x=U[i];if(x==me||(x.role=='admin'&&admins()<2))return alert(tr('You cannot do this to your own account.'));if(confirm(tr('Delete')+' '+x.u+'?')){logA('Deleted','users',x.u);U.splice(i,1);saveU();render()}}
+function openU(i){
+ const x=i<0?{name:'',u:''}:U[i];
+ $('#m').innerHTML=`<h3 style="margin:0">${i<0?'Add user':'Reset password'}</h3><div class="fg">
+ <div><label>Full name</label><input id="un" value="${esc(x.name)}"></div>
+ <div><label>Username</label><input id="uu" value="${esc(x.u)}" ${i<0?'':'disabled'}></div>
+ <div><label>Password</label><input id="up" type="password" placeholder="${i<0?'':'Leave empty to keep the current one'}"></div>
+ ${i<0?`<div><label>Role</label><select id="ur">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${k=='viewer'?'selected':''}>${v}</option>`).join('')}</select></div>`:''}</div>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="svU(${i})">Save</button></div>`;
+ openM();
+}
+async function svU(i){
+ if(!can('users'))return;
+ const n=$('#un').value.trim(),u=$('#uu').value.trim(),p=$('#up').value;
+ if(i<0){
+  if(!n||!u||!p)return alert(tr('All fields are required.'));
+  if(U.some(x=>x.u.toLowerCase()==u.toLowerCase()))return alert(tr('This username already exists.'));
+  U.push({name:n,u,h:await hs(u,p),role:$('#ur').value,on:true});logA('Added','users',u);
+ }else{const x=U[i];if(n)x.name=n;if(p)x.h=await hs(x.u,p);logA('Edited','users',x.u)}
+ saveU();$('#m').close();render();
+}
+/* ===== sort, paging, log, backup, excel, print, screenshot ===== */
+let so=null,pg=0,PS=25,printing=false,LG;
+try{LG=JSON.parse(localStorage.getItem('mfc_log'))}catch(e){}LG=LG||[];
+function logA(a,k,id){LG.unshift({t:new Date().toISOString(),u:me?me.u:'',a,k,id:String(id==null?'':id)});LG=LG.slice(0,500);try{localStorage.setItem('mfc_log',JSON.stringify(LG))}catch(e){}}
+const KN={sites:'Sites',links:'Microwave',tags:'TAGs',users:'Users',data:'Backup'},NS={sites:'site',links:'link',tags:'tag'};
+function logView(n=500){
+ return LG.length?`<div class="w" style="max-height:360px"><table><tr><th>Time</th><th>User</th><th>Action</th><th>Type</th><th>ID</th></tr>${LG.slice(0,n).map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString(lang=='ar'?'ar-IQ':undefined))}</td><td>${esc(x.u)}</td><td>${x.a}</td><td>${KN[x.k]||esc(x.k)}</td><td>${esc(x.id)}</td></tr>`).join('')}</table></div>`:'<div class="em">No activity yet.</div>';
+}
+const CF={sites:'status',links:'status',tags:'status'},FO={tags:[['status','Status'],['sub','Subcon']],sites:[['status','ATP status'],['photo','Photo Report'],['ndpd','NDPD Status'],['scope','Main Scope']],links:[['status','ATP status'],['ndpd','NDPD Status'],['sol','Solution']]};
+let CV=[];
+function chips(k){
+ const f=CF[k],d=D[k];
+ const fd=T[k].f.find(x=>x[0]==f);
+ CV=[''].concat(fd&&fd[2]=='st'?ST:Array.isArray(fd&&fd[2])?fd[2]:[...new Set(d.map(x=>x[f]).filter(Boolean))].sort());
+ const c=v=>v?d.filter(x=>x[f]==v).length:d.length;
+ return`<div class="chips noprint"><label>Filter by</label><select onchange="CF.${k}=this.value;fs='';pg=0;render()">${FO[k].map(([v,l])=>`<option value="${v}" ${f==v?'selected':''}>${l}</option>`).join('')}</select>
+ ${CV.map((v,i)=>`<button class="chip ${fs==v?'on':''}" onclick="fs=CV[${i}];pg=0;render()"><i style="background:${COL[v]||'var(--pr)'}"></i>${v?esc(v):'All'} <b>${c(v)}</b></button>`).join('')}</div>`;
+}
+function homeView(){
+ const rj=[];['sites','links'].forEach(k=>D[k].forEach((x,i)=>{if(x.photo=='Done not uploaded')rj.push([k,i,x])}));
+ const all=recs(),tile=s=>`<div class="k" style="border-top-color:${COL[s]}" onclick="DF={t:'all',s:'${s}',r:'',m:'',f:'',e:''};tab='dash';render()"><b>${all.filter(x=>x.status==s).length}</b><small>${tr('ATP status')}: ${tr(s)}</small></div>`;
+ return`<div class="c" style="margin-bottom:14px"><h3 style="font-size:18px">${tr('Welcome')} ${esc(me.name)}</h3><p class="mu" style="margin:4px 0 10px">Here is what needs your attention.</p>
+ <div class="bar" style="margin:0">${can('edit')?`<button class="p" onclick="tab='sites';render();openF('sites',-1)">+ Add site</button><button class="p" onclick="tab='links';render();openF('links',-1)">+ Add link</button>`:''}<button class="s" onclick="tab='map';render()">🗺️ Map</button></div></div>
+ <div class="kpis">${ST.map(tile).join('')}</div>
+ <div class="grid"><div class="c"><h3>Alerts</h3>${alertsHtml()}</div><div class="c"><h3>Needs follow-up (Photo not uploaded)</h3>${rj.length?`<div class="w" style="max-height:360px"><table><tr><th>Type</th><th>ID</th><th>SMP ID</th><th>Governorate</th><th>Team</th><th>PR snags</th><th></th></tr>${rj.slice(0,50).map(([k,i,x])=>`<tr><td>${k=='sites'?'Sites':'Links'}</td><td>${esc(x.id)}</td><td>${esc(x.smp)}</td><td>${esc(x.gov)}</td><td>${esc(x.team)}</td><td title="${esc(x.snag)}">${esc(x.snag)}</td><td>${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}<button title="Show on map" onclick="pin('${k}',${i})">📍</button></td></tr>`).join('')}</table></div>`:'<div class="em">Nothing needs follow-up. All clear.</div>'}</div>
+ <div class="c"><h3>Recent activity</h3>${logView(8)}</div></div>`;
+}
+function srt(c){so=so&&so.c==c?{c,d:-so.d}:{c,d:1};pg=0;tbl(tab)}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+function dbar(){
+ return`<div class="bar noprint"><button class="s" onclick="prn()">Print / PDF</button>${can('users')?`<button class="s" onclick="backup()">Download backup</button><button class="s" onclick="$('#fr').click()">Restore backup</button><input type="file" id="fr" hidden accept=".json" onchange="restore(this)">`:''}</div>`;
+}
+function backup(){if(!can('users'))return;dl(new Blob([JSON.stringify({v:1,d:new Date().toISOString(),sites:D.sites,links:D.links,tags:D.tags,trash:TR,log:LG})],{type:'application/json'}),'mfc-backup-'+new Date().toISOString().slice(0,10)+'.json')}
+async function restore(inp){
+ if(!can('users'))return;const f=inp.files[0];inp.value='';if(!f)return;
+ try{
+  const j=JSON.parse(await f.text());if(!Array.isArray(j.sites)||!Array.isArray(j.links))throw 0;
+  if(!confirm(tr('Replace all current data with this backup?')))return;
+  snap();D={sites:j.sites,links:j.links,tags:Array.isArray(j.tags)?j.tags:[]};if(Array.isArray(j.trash)){TR=j.trash;saveT()}save();if(Array.isArray(j.log))LG=j.log;logA('Restored','data','');render();
+ }catch(e){alert(tr('This is not a valid backup file.'))}
+}
+function prn(){
+ $('#po').innerHTML='<b>MFC TRACKER</b> '+new Date().toLocaleDateString()+' <span>Created by Hussein ALHALBOOSI</span>';
+ printing=true;if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);
+ setTimeout(()=>window.print(),150);
+}
+window.onafterprint=()=>{document.body.classList.remove('pp');printing=false;if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab)};
+function tpl(k){
+ if(typeof XLSX=='undefined')return alert(tr('Excel library did not load. Check the internet connection.'));
+ const head=T[k].f.map(x=>x[1]),wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head]),'Data');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Field','Notes'],[head[0],'Required. If this ID already exists the record is updated, otherwise a new one is added.'],['ATP status',ST.join(' / ')],['Show on Map','Yes / No'],['Latitude / Longitude','Decimal numbers, for example 33.4250'],...T[k].f.filter(x=>Array.isArray(x[2])).map(x=>[x[1],x[2].join(' / ')]),...T[k].f.filter(x=>x[2]=='d').map(x=>[x[1],'YYYY-MM-DD']),['Do not rename','Keep the column titles in the Data sheet as they are.']]),'Help');
+ XLSX.writeFile(wb,k+'_template.xlsx');
+}
+async function imp(k,inp){
+ if(!can('edit'))return;const file=inp.files[0];inp.value='';if(!file)return;
+ if(typeof XLSX=='undefined')return alert(tr('Excel library did not load. Check the internet connection.'));
+ try{
+  const wb=XLSX.read(await file.arrayBuffer()),
+  rows=XLSX.utils.sheet_to_json(wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]],{defval:''}),
+  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));snap();let a=0,u=0,s=0;
+  rows.forEach(row=>{
+   const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
+   if(!r.id){s++;return}
+   T[k].f.forEach(([n,l,t])=>{if(!r[n])return;if(Array.isArray(t))r[n]=t.find(o=>o.toLowerCase()==r[n].toLowerCase())||'';else if(t=='d'){if(/^\d+(\.\d+)?$/.test(r[n]))r[n]=new Date(Math.round((+r[n]-25569)*864e5)).toISOString().slice(0,10);else{const d=new Date(r[n]);if(!isNaN(d))r[n]=d.toISOString().slice(0,10)}}});
+   if(r.status===''||r.status==null)delete r.status;else if(r.status){r.status=ST.find(x=>x.toLowerCase()==r.status.toLowerCase())||'Pending'}
+   if(r.map==='')delete r.map;else if(r.map)r.map=/^(no|n|0|false|لا)$/i.test(r.map)?'No':'Yes';
+   const i=D[k].findIndex(x=>x.id==r.id);
+   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{D[k].push({status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy()});a++}
+  });
+  save();logA('Imported',k,'+'+a+' ~'+u);render();
+  alert(lang=='ar'?`تمت الإضافة: ${a}، التحديث: ${u}، التخطي: ${s}`:`Added ${a}, updated ${u}, skipped ${s}.`);
+ }catch(e){alert(tr('Could not read this file. Use the template.'))}
+}
+/* ===== theme, icons, dashboard ===== */
+const SV=d=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,
+IC={globe:SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'),out:SV('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>')},
+TH={light:'#e8edf3',dark:'#17212b',midnight:'#4b3fb0',sepia:'#d9c29a'},
+NI={trash:'🗑️',tags:'🏷️',home:'🏠',dash:'📊',sites:'🗼',links:'📡',map:'🗺️',users:'👥',log:'📜'},
+P=['#2a7fd4','#2e9e5b','#d98e04','#d1453b','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
+let th=localStorage.getItem('mfc_theme')||'light';
+document.documentElement.dataset.theme=th;
+function setTh(t){th=t;localStorage.setItem('mfc_theme',t);document.documentElement.dataset.theme=t;render()}
+function head(){
+ $('#hr').innerHTML=`${me?`<span class="hb"><b class="av">${esc(me.name.charAt(0).toUpperCase())}</b>${esc(me.name)} (${tr(RL[me.role])})</span>`:''}
+ <span class="sw" title="Theme">${Object.entries(TH).map(([k,c])=>`<i title="${k[0].toUpperCase()+k.slice(1)}" class="${th==k?'on':''}" style="background:${c}" onclick="setTh('${k}')"></i>`).join('')}</span>
+ <button class="hb" onclick="setLang('${lang=='ar'?'en':'ar'}')">${IC.globe}${lang=='ar'?'English':'العربية'}</button>${me?`<button class="hb out" onclick="logout()">${IC.out}Log out</button>`:''}`;
+}
+Object.assign(AR,{'Report filters':'فلاتر التقرير','All':'الكل','Region':'المنطقة','Team / Subcon':'الفريق / المقاول','From':'من','To':'إلى','Reset filters':'مسح الفلاتر','Group by':'تجميع حسب','Bar':'أعمدة','Doughnut':'دائري','Line':'خطي','Month':'الشهر','Total records':'إجمالي السجلات','Done rate':'نسبة الإنجاز','Total distance (km)':'إجمالي المسافة (كم)','Status overview':'نظرة على الحالات','By region':'حسب المنطقة','Team performance':'أداء الفرق','Monthly trend':'الاتجاه الشهري','Custom report':'تقرير مخصص','Records':'السجلات','Export filtered Excel':'تصدير النتائج إلى Excel','Download PNG':'تنزيل PNG','Copy':'نسخ','Theme':'الثيم','Light':'فاتح','Dark':'داكن','Midnight':'منتصف الليل','Sepia':'سيبيا','No data for these filters.':'لا توجد بيانات لهذه الفلاتر.','Links':'الروابط','Name':'الاسم','Charts library did not load. Check the internet connection.':'مكتبة الرسوم ما تحمّلت. تأكد من الإنترنت.'});
+Object.assign(AR,{'Home':'الرئيسية','Filter by':'تصفية حسب','Welcome':'أهلاً','Needs follow-up (Rejected)':'تحتاج متابعة (مرفوض)','Recent activity':'آخر النشاطات','Nothing needs follow-up. All clear.':'ما كو شي يحتاج متابعة.','Here is what needs your attention.':'هذا اللي يحتاج انتباهك.'});
+Object.assign(AR,{'SMP ID':'SMP ID','Main Scope':'النطاق الرئيسي','Installation Date':'تاريخ النصب','Photo Report':'تقرير الصور','PR snags':'سبب عدم رفع الصور (PR snags)','NDPD Status':'حالة NDPD','Done not uploaded':'مكتمل وغير مرفوع','Done and uploaded':'مكتمل ومرفوع','Please enter the reason (PR snags).':'اكتب السبب (PR snags).','Why was it not uploaded?':'ليش ما انرفع؟','Baghdad':'بغداد','Basra':'البصرة','Nineveh':'نينوى','Erbil':'أربيل','Sulaymaniyah':'السليمانية','Duhok':'دهوك','Kirkuk':'كركوك','Anbar':'الأنبار','Diyala':'ديالى','Salah al-Din':'صلاح الدين','Babil':'بابل','Karbala':'كربلاء','Najaf':'النجف','Al-Qadisiyah':'القادسية','Al-Muthanna':'المثنى','Dhi Qar':'ذي قار','Maysan':'ميسان','Wasit':'واسط'});
+Object.assign(AR,{'ATP status':'حالة ATP','Accepted':'مقبول','Link ID':'رقم الرابط','ATP accepted rate':'نسبة قبول ATP','ATP pending':'ATP معلّق','NDPD done':'NDPD مكتمل','Photos uploaded':'صور مرفوعة','Needs follow-up (Photo not uploaded)':'تحتاج متابعة (صور غير مرفوعة)'});
+Object.assign(AR,{'TAGs':'التاكات','Code':'الكود','Subcon':'المقاول','Pending reason':'سبب Pending','Why is it pending?':'ليش Pending؟','Please enter the reason (why Pending).':'اكتب سبب الـ Pending.','Add tag':'إضافة تاك','Edit tag':'تعديل التاك','+ Add tag':'+ إضافة تاك'});
+let DF={t:'all',s:'',r:'',m:'',f:'',e:''},CG={g:'status',c:'bar'},CH={};
+const GB={status:['ATP status',x=>x.status],reg:['Region',x=>x.reg],tm:['Team / Subcon',x=>x.tm],t:['Type',x=>x.t],mon:['Month',x=>(x._c||'').slice(0,7)],sol:['Solution',x=>x.sol],scope:['Main Scope',x=>x.scope],photo:['Photo Report',x=>x.photo],ndpd:['NDPD Status',x=>x.ndpd]};
+const recs=()=>[...D.sites.map(x=>({...x,t:'Sites',reg:x.gov,tm:x.team})),...D.links.map(x=>({...x,t:'Links',reg:x.city,tm:x.sub}))];
+const fr=()=>recs().filter(x=>(DF.t=='all'||x.t==DF.t)&&(!DF.s||x.status==DF.s)&&(!DF.r||x.reg==DF.r)&&(!DF.m||x.tm==DF.m)&&(!DF.sc||x.scope==DF.sc)&&(!DF.f||(x._c||'')>=DF.f)&&(!DF.e||(x._c||'')<=DF.e));
+const nm=x=>x.name||[x.a,x.b].filter(Boolean).join(' ⇄ ')||x.smp||'';
+function grp(rows,f){const o={};rows.forEach(x=>{const k=f(x)||'—';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])}
+function mk(id,type,labels,ds,o={}){
+ const g='rgba(128,128,128,.15)';
+ CH[id]=new Chart($('#'+id),{type,data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,indexAxis:o.h?'y':'x',plugins:{legend:{display:ds.length>1||type=='doughnut',position:'bottom'}},
+ scales:type=='doughnut'?{}:{x:{stacked:!!o.st,grid:{color:g}},y:{stacked:!!o.st,beginAtZero:true,ticks:{precision:0},grid:{color:g}}}}});
+}
+function dash(){
+ const all=recs(),u=k=>[...new Set(all.map(x=>x[k]).filter(Boolean))].sort(),
+ sel=(key,opts,lbl)=>`<div><label>${lbl}</label><select onchange="DF.${key}=this.value;dfill()"><option value="">All</option>${opts.map(o=>`<option ${DF[key]==o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+ return`${dbar()}<div class="c fl noprint"><div class="fg">
+ <div><label>Type</label><select onchange="DF.t=this.value;dfill()">${[['all','All'],['Sites','Sites'],['Links','Links']].map(([v,l])=>`<option value="${v}" ${DF.t==v?'selected':''}>${l}</option>`).join('')}</select></div>
+ ${sel('s',ST,'ATP status')}${sel('r',u('reg'),'Region')}${sel('sc',u('scope'),'Main Scope')}${sel('m',u('tm'),'Team / Subcon')}
+ <div><label>From</label><input type="date" value="${DF.f}" onchange="DF.f=this.value;dfill()"></div><div><label>To</label><input type="date" value="${DF.e}" onchange="DF.e=this.value;dfill()"></div></div>
+ <div class="bar"><button class="s" onclick="DF={t:'all',s:'',r:'',m:'',f:'',e:''};render()">Reset filters</button>${can('export')?'<button class="s" onclick="exOpen(\'dash\')">Export</button>':''}</div></div><div id="dd"></div>`;
+}
+function dfill(){
+ Object.values(CH).forEach(c=>c.destroy());CH={};
+ if(typeof Chart=='undefined'){$('#dd').innerHTML='<div class="em c">'+tr('Charts library did not load. Check the internet connection.')+'</div>';return}
+ const rows=fr(),n=rows.length;
+ if(!n){$('#dd').innerHTML='<div class="em c">No data for these filters.</div>';return}
+ const cnt=s=>rows.filter(x=>x.status==s).length,km=rows.filter(x=>x.t=='Links').reduce((a,x)=>a+(parseFloat(calc(x).km)||0),0),
+ kp=(v,l,c)=>`<div class="k" style="border-top-color:${c}"><b>${v}</b><small>${l}</small></div>`,
+ card=(id,t)=>`<div class="c"><div class="ch"><h3>${t}</h3><span><button class="s" title="Download PNG" onclick="cimg('${id}')">⬇</button><button class="s" title="Copy" onclick="cimg('${id}',1)">⧉</button></span></div><div class="cv"><canvas id="${id}"></canvas></div></div>`,
+ opt=(v,l)=>`<option value="${v}" ${CG.c==v?'selected':''}>${l}</option>`;
+ $('#dd').innerHTML=`<div class="kpis">${kp(n,'Total records',P[0])}${kp(Math.round(cnt('Accepted')/n*100)+'%','ATP accepted rate',COL.Accepted)}${kp(cnt('Pending'),'ATP pending',COL.Pending)}${kp(rows.filter(x=>x.ndpd=='Done').length,'NDPD done',P[4])}${kp(rows.filter(x=>x.photo=='Done and uploaded').length,'Photos uploaded',P[1])}${kp(km.toFixed(1),'Total distance (km)',P[5])}</div>
+ <div class="grid">${card('c1','Status overview')}${card('c2','By region')}${card('c3','Team performance')}${card('c4','Monthly trend')}</div>
+ <div class="c" style="margin-top:14px"><div class="ch"><h3>Custom report</h3><span class="rc"><select onchange="CG.g=this.value;dcus()">${Object.entries(GB).map(([k,v])=>`<option value="${k}" ${CG.g==k?'selected':''}>${v[0]}</option>`).join('')}</select>
+ <select onchange="CG.c=this.value;dcus()">${opt('bar','Bar')}${opt('doughnut','Doughnut')}${opt('line','Line')}</select>
+ <button class="s" title="Download PNG" onclick="cimg('c5')">⬇</button><button class="s" title="Copy" onclick="cimg('c5',1)">⧉</button></span></div><div class="cv" style="height:320px"><canvas id="c5"></canvas></div></div>
+ <div class="c" style="margin-top:14px"><h3>Records (${n})</h3><div class="w" style="max-height:340px"><table><tr><th>Type</th><th>ID</th><th>Name</th><th>Region</th><th>Team / Subcon</th><th>ATP status</th></tr>
+ ${rows.slice(0,100).map(x=>`<tr><td>${x.t}</td><td>${esc(x.id)}</td><td>${esc(nm(x))}</td><td>${esc(x.reg)}</td><td>${esc(x.tm)}</td><td>${bdg(x.status)}</td></tr>`).join('')}</table></div></div>`;
+ Chart.defaults.color=getComputedStyle(document.documentElement).getPropertyValue('--tx').trim();Chart.defaults.font.family='inherit';
+ const st=grp(rows,x=>x.status),rg=grp(rows,x=>x.reg).slice(0,12),tms=[...new Set(rows.map(x=>x.tm||'—'))],mo=grp(rows,x=>(x._c||'').slice(0,7)).sort((a,b)=>a[0]<b[0]?-1:1);
+ mk('c1','doughnut',st.map(e=>tr(e[0])),[{data:st.map(e=>e[1]),backgroundColor:st.map(e=>COL[e[0]]||P[4]),borderWidth:0,hoverOffset:12}]);
+ mk('c2','bar',rg.map(e=>e[0]),[{data:rg.map(e=>e[1]),backgroundColor:P[0],borderRadius:6}],{h:1});
+ mk('c3','bar',tms,ST.map(s=>({label:tr(s),data:tms.map(t=>rows.filter(x=>(x.tm||'—')==t&&x.status==s).length),backgroundColor:COL[s],borderRadius:4})),{st:1});
+ mk('c4','line',mo.map(e=>e[0]),[{data:mo.map(e=>e[1]),borderColor:P[0],backgroundColor:P[0]+'33',fill:true,tension:.35,pointRadius:4}]);
+ dcus();
+}
+function dcus(){
+ if(CH.c5){CH.c5.destroy();delete CH.c5}
+ const g=GB[CG.g],e=grp(fr(),g[1]);if(CG.g=='mon')e.sort((a,b)=>a[0]<b[0]?-1:1);
+ mk('c5',CG.c,e.map(x=>tr(x[0])),[{label:tr(g[0]),data:e.map(x=>x[1]),backgroundColor:CG.c=='bar'&&CG.g!='status'?P[0]:e.map((x,i)=>COL[x[0]]||P[i%8]),borderColor:P[0],borderRadius:6,borderWidth:CG.c=='line'?3:0,fill:CG.c=='line',tension:.35}]);
+}
+async function cimg(id,copy){
+ const c=$('#'+id),t=document.createElement('canvas');t.width=c.width;t.height=c.height;
+ const g=t.getContext('2d');g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--card').trim();g.fillRect(0,0,t.width,t.height);g.drawImage(c,0,0);
+ const b=await new Promise(r=>t.toBlob(r,'image/png'));
+ return imgOut(b,id,copy);
+}
+(function(){let ch=0;['sites','links','tags'].forEach(k=>{const keys=new Set(T[k].f.map(x=>x[0]).concat(['_c','_u']));D[k].forEach(r=>{Object.keys(r).forEach(n=>{if(!keys.has(n)){delete r[n];ch++}});if(k!='tags'&&r.status&&!ST.includes(r.status)){r.status='';ch++}})});if(ch)save()})();
+/* ===== inline editing ===== */
+Object.assign(AR,{'Add row':'إضافة صف','Tip: click any cell to edit it directly.':'تلميح: اضغط على أي خانة لتعديلها مباشرة.'});
+function ctl(f,v,id){
+ const [n,l,t]=f,ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?['',...t]:null;v=v==null?'':v;
+ if(ops&&v&&!ops.includes(v))ops.push(v);
+ return ops?`<select id="${id}">${ops.map(o=>`<option ${v==o?'selected':''}>${o}</option>`).join('')}</select>`:`<input id="${id}" ${t=='n'?'type="number" step="any"':t=='d'?'type="date"':''} value="${esc(v)}">`;
+}
+function ied(td){
+ const k=td.dataset.k,i=+td.dataset.i,c=td.dataset.c,f=T[k].f.find(x=>x[0]==c),r=D[k][i],cd=T[k].cd;
+ if(cd&&c==cd[2]&&r[cd[0]]!=cd[1])return;
+ td.innerHTML=ctl(f,r[c],'ie');const e=td.firstChild;let d=0;
+ e.focus();
+ const fin=()=>{if(d)return;d=1;ic(k,i,c,e.value.trim())};
+ e.onblur=fin;
+ e.onkeydown=ev=>{if(ev.key=='Enter')fin();if(ev.key=='Escape'){d=1;tbl(k)}};
+ if(e.tagName=='SELECT'||e.type=='date')e.onchange=fin;
+}
+function ic(k,i,c,v){
+ const r=D[k][i],cd=T[k].cd;
+ if((r[c]==null?'':r[c])==v)return tbl(k);
+ if(c=='id'&&(!v||D[k].some((x,j)=>j!=i&&x.id==v))){alert(tr(v?'This ID already exists.':'ID is required.'));return tbl(k)}
+ let why='';
+ if(cd&&c==cd[0]&&v==cd[1])why=(prompt(tr(cd[3]))||'').trim()||NR;
+ if(cd&&c==cd[2]&&!v)v=NR;
+ snap();r._u=tdy();r[c]=v;if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?why:'';
+ logA('Edited',k,r.id);save();render();
+}
+$('#main').addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(td&&can('edit')&&!td.querySelector('input,select'))ied(td)});
+/* ===== export ===== */
+const NR='Reason not specified';
+Object.assign(AR,{'Export':'تصدير','All records':'كل السجلات','Current view (filtered)':'العرض الحالي (المفلتر)','Print':'طباعة','Reason not specified':'لم يحدد السبب'});
+let EXS='';
+function exOpen(src){
+ EXS=src;
+ $('#m').innerHTML=`<h3 style="margin:0">Export</h3>${src=='dash'?'':`<div class="fg"><div><label>Records</label><select id="xs"><option value="all">All records</option><option value="view">Current view (filtered)</option></select></div></div>`}
+ <div class="exg"><button class="s" onclick="doEx('xlsx')"><span>📗</span> Excel (.xlsx)</button><button class="s" onclick="doEx('csv')"><span>📄</span> CSV</button><button class="s" onclick="doEx('pdf')"><span>📕</span> PDF</button><button class="s" onclick="doEx('print')"><span>🖨️</span> Print</button></div>
+ <div style="text-align:end"><button class="s" onclick="$('#m').close()">Cancel</button></div>`;
+ openM();
+}
+function exData(src){
+ if(src=='dash')return{n:'report',t:'Report',h:['Type','ID','Name','Region','Team / Subcon','ATP status','Created'],r:fr().map(x=>[x.t,x.id,nm(x),x.reg||'',x.tm||'',x.status||'',x._c||''])};
+ const f=T[src].f,lk=src=='links',view=$('#xs')&&$('#xs').value=='view',
+ rs=view?vrows(src).map(([r])=>r):D[src].map(r=>({...r,...(lk?calc(r):{})}));
+ return{n:src,t:T[src].t,h:f.map(x=>x[1]).concat(lk?['Distance (km)','Azimuth']:[]),r:rs.map(r=>f.map(([n])=>r[n]==null?'':r[n]).concat(lk?[r.km,r.az]:[]))};
+}
+function doEx(kind){
+ if(!can('export'))return;
+ const d=exData(EXS);$('#m').close();
+ if(kind=='xlsx'){
+  if(typeof XLSX=='undefined')return alert(tr('Excel library did not load. Check the internet connection.'));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([d.h,...d.r]),'Data');XLSX.writeFile(wb,d.n+'.xlsx');
+ }else if(kind=='csv'){
+  const e=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  dl(new Blob(['\ufeff'+[d.h,...d.r].map(r=>r.map(e).join(',')).join('\n')],{type:'text/csv'}),d.n+'.csv');
+ }else if(kind=='pdf')pdfOut(d);else exPrint(d);
+}
+function pdfOut(d){
+ const J=window.jspdf,ar=/[\u0600-\u06FF]/.test(JSON.stringify(d.r));
+ if(!J||ar){toast(ar?'The data has Arabic text. In the print window choose "Save as PDF".':'PDF library did not load. In the print window choose "Save as PDF".');return exPrint(d)}
+ const doc=new J.jsPDF({orientation:'landscape'});
+ if(typeof doc.autoTable!='function'){toast('PDF library did not load. In the print window choose "Save as PDF".');return exPrint(d)}
+ doc.setFontSize(14);doc.text('MFC TRACKER - '+d.t,14,13);
+ doc.autoTable({head:[d.h],body:d.r,startY:18,styles:{fontSize:7},headStyles:{fillColor:[14,110,140]}});
+ doc.save(d.n+'.pdf');
+}
+function exPrint(d){
+ $('#po').innerHTML=`<b>MFC TRACKER</b> ${new Date().toLocaleDateString()} <span>Created by Hussein ALHALBOOSI</span><h3>${esc(d.t)}</h3><table><tr>${d.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${d.r.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+ document.body.classList.add('pp');setTimeout(()=>window.print(),150);
+}
+/* ===== bulk, undo, trash, colors, freeze, alerts ===== */
+const VC={Accepted:'g',Done:'g','Done and uploaded':'g',Pending:'y','Done not uploaded':'y'},tdy=()=>new Date().toISOString().slice(0,10);
+let TR;try{TR=JSON.parse(localStorage.getItem('mfc_trash'))}catch(e){}TR=TR||[];
+let FZ;try{FZ=JSON.parse(localStorage.getItem('mfc_fz'))}catch(e){}FZ=FZ||{};['sites','links','tags'].forEach(k=>FZ[k]=FZ[k]||[]);
+let SEL={sites:new Set(),links:new Set(),tags:new Set()},BK='',UN=[],ALS=[];
+Object.assign(AR,{'Trash':'السلة','Undo':'تراجع','Restore':'استرجاع','Delete forever':'حذف نهائي','Deleted on':'تاريخ الحذف','Days left':'الأيام المتبقية','Trash is empty.':'السلة فارغة.','Records in the trash are deleted automatically after 10 days.':'السجلات بالسلة تنحذف تلقائياً بعد 10 أيام.','Edit selected':'تعديل المحدد','Delete selected':'حذف المحدد','Clear selection':'إلغاء التحديد','selected':'محدد','Apply':'تطبيق','Field':'الحقل','Value':'القيمة','Alerts':'التنبيهات','View':'عرض','No alerts. Everything looks good.':'ما كو تنبيهات. كل شي تمام.','Freeze column':'تثبيت العمود','Undone':'تم التراجع','A record with this ID already exists.':'يوجد سجل بنفس الرقم.'});
+const saveT=()=>{try{localStorage.setItem('mfc_trash',JSON.stringify(TR))}catch(e){}};
+function purge(){const n=TR.length;TR=TR.filter(x=>Date.now()-new Date(x.d)<10*864e5);if(TR.length!=n)saveT()}
+const left=x=>Math.max(0,Math.ceil(10-(Date.now()-new Date(x.d))/864e5));
+function snap(){UN.push(JSON.stringify({D,t:TR}));if(UN.length>25)UN.shift()}
+function undo(){if(!UN.length||!can('edit'))return;const x=JSON.parse(UN.pop());D=x.D;TR=x.t;save();saveT();render();toast('Undone')}
+function openM(){if(!$('#m').open)$('#m').showModal()}
+function toTrash(k,ix){
+ if(!ix.length)return;snap();
+ [...ix].sort((a,b)=>b-a).forEach(i=>{const r=D[k].splice(i,1)[0];TR.unshift({k,r,d:new Date().toISOString()});logA('Deleted',k,r.id)});
+ save();saveT();SEL[k].clear();render();toast(lang=='ar'?ix.length+' انتقلت للسلة':ix.length+' moved to Trash');
+}
+function selR(k,i,on){const id=D[k][i].id;on?SEL[k].add(id):SEL[k].delete(id);bulkBar(k)}
+function selAll(k,on){vrows(k).forEach(([r])=>on?SEL[k].add(r.id):SEL[k].delete(r.id));tbl(k)}
+function bulkBar(k){
+ const el=$('#bk');if(!el)return;const n=SEL[k].size;
+ el.innerHTML=n&&can('edit')?`<b>${n} ${tr('selected')}</b><button class="s" onclick="bulkOpen('${k}')">Edit selected</button>${can('del')?`<button class="s" onclick="bulkDel('${k}')">Delete selected</button>`:''}<button class="s" onclick="SEL.${k}.clear();tbl('${k}')">Clear selection</button>`:'';
+}
+function bulkDel(k){
+ if(!can('del'))return;const ix=[];D[k].forEach((r,i)=>{if(SEL[k].has(r.id))ix.push(i)});
+ if(ix.length&&confirm(tr('Delete')+' '+ix.length+'?'))toTrash(k,ix);
+}
+function bulkOpen(k){
+ if(!can('edit')||!SEL[k].size)return;BK=k;
+ $('#m').innerHTML=`<h3 style="margin:0">${tr('Edit selected')} (${SEL[k].size})</h3><div class="fg"><div><label>Field</label><select id="bf" onchange="bfc()">${T[k].f.filter(x=>x[0]!='id').map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></div><div id="bv"></div></div>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="bulkApply()">Apply</button></div>`;
+ openM();bfc();
+}
+function bfc(){const f=T[BK].f.find(x=>x[0]==$('#bf').value);$('#bv').innerHTML='<label>Value</label>'+ctl(f,'','bval')}
+function bulkApply(){
+ const k=BK,c=$('#bf').value,v=$('#bval').value.trim(),cd=T[k].cd;snap();
+ D[k].forEach(r=>{if(SEL[k].has(r.id)){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?NR:''}});
+ logA('Edited',k,'x'+SEL[k].size);save();$('#m').close();render();
+}
+function pinCol(k,c){const a=FZ[k],i=a.indexOf(c);i<0?a.push(c):a.splice(i,1);try{localStorage.setItem('mfc_fz',JSON.stringify(FZ))}catch(e){}tbl(k)}
+function frz(k){
+ const t=$('#tb table');if(!t||!FZ[k].length)return;
+ const hs=[...t.rows[0].cells],sh=T[k].show;let off=0;
+ sh.forEach((c,j)=>{if(!FZ[k].includes(c))return;const ix=j+(can('edit')?1:0);if(!hs[ix])return;const w=hs[ix].offsetWidth;
+  [...t.rows].forEach(r=>{const x=r.cells[ix];if(x){x.classList.add('fz');x.style.insetInlineStart=off+'px'}});off+=w});
+}
+function restoreT(i){
+ if(!can('edit'))return;const x=TR[i];
+ if(D[x.k].some(r=>r.id==x.r.id))return alert(tr('A record with this ID already exists.'));
+ snap();D[x.k].push(x.r);TR.splice(i,1);logA('Restored',x.k,x.r.id);save();saveT();render();
+}
+function foreverT(i){if(!can('del')||!confirm(tr('Delete forever')+'?'))return;snap();TR.splice(i,1);saveT();render()}
+function trashView(){
+ purge();
+ return`<p class="mu" style="margin:0 0 10px">Records in the trash are deleted automatically after 10 days.</p>`+(TR.length?`<div class="w"><table><tr><th>Type</th><th>ID</th><th>Deleted on</th><th>Days left</th><th class="ac"></th></tr>${TR.map((x,i)=>`<tr><td>${KN[x.k]}</td><td>${esc(x.r.id)}</td><td>${esc(x.d.slice(0,10))}</td><td>${left(x)}</td><td class="ac">${can('edit')?`<button title="Restore" onclick="restoreT(${i})">♻️</button>`:''}${can('del')?`<button title="Delete forever" onclick="foreverT(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">Trash is empty.</div>');
+}
+function alerts(){
+ const days=s=>s?(Date.now()-new Date(s))/864e5:0,noc=[],stale=[],atp=[],A=[];
+ ['sites','links','tags'].forEach(k=>D[k].forEach((r,i)=>{
+  if(k=='sites'&&!(r.lat&&r.lon))noc.push([k,i]);
+  if(k=='links'&&!(r.la&&r.oa&&r.lb&&r.ob))noc.push([k,i]);
+  if(days(r._u||r._c)>30)stale.push([k,i]);
+  if(k!='tags'&&r.status=='Pending'&&r.idate&&days(r.idate)>14)atp.push([k,i]);
+ }));
+ const ex=TR.filter(x=>Date.now()-new Date(x.d)>8*864e5).length,a=lang=='ar',L=[
+  ['📍',noc,a?'سجل بدون إحداثيات':'records have no coordinates'],
+  ['⏳',atp,a?'سجل ATP ما زال Pending بعد أكثر من 14 يوم من النصب':'records still ATP Pending more than 14 days after installation'],
+  ['🕒',stale,a?'سجل بدون تحديث منذ أكثر من 30 يوم':'records not updated for more than 30 days']];
+ L.forEach(([i,it,t])=>{if(it.length)A.push({i,it,t:it.length+' '+t})});
+ if(ex)A.push({i:'🗑️',it:null,t:ex+' '+(a?'سجل بالسلة راح ينحذف خلال يومين':'records in Trash will be deleted within 2 days')});
+ return A;
+}
+function alertsHtml(){
+ ALS=alerts();
+ return ALS.length?ALS.map((x,n)=>`<div class="al"><span>${x.i}</span><span class="grow">${esc(x.t)}</span><button class="s" onclick="showAl(${n})">View</button></div>`).join(''):'<div class="em">No alerts. Everything looks good.</div>';
+}
+function showAl(n){
+ const x=ALS[n];if(!x.it){$('#m').close();tab='trash';return render()}
+ $('#m').innerHTML=`<h3 style="margin:0 0 10px">${esc(x.t)}</h3><div class="w" style="max-height:380px"><table><tr><th>Type</th><th>ID</th><th class="ac"></th></tr>${x.it.slice(0,200).map(([k,i])=>`<tr><td>${KN[k]}</td><td>${esc(D[k][i].id)}</td><td class="ac">${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}</td></tr>`).join('')}</table></div><div style="text-align:end;margin-top:10px"><button class="s" onclick="$('#m').close()">Cancel</button></div>`;
+ openM();
+}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key=='z'&&me&&can('edit')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+purge();
+let LB=null;
+Object.assign(AR,{'Press and hold the image (or right-click) to copy or save it.':'اضغط مطولاً على الصورة (أو كليك يمين) لنسخها أو حفظها.','The map background is blocked in this view. Open the site from its GitHub link in your browser.':'خلفية الخريطة محجوبة بهذا العرض. افتح الموقع من رابط GitHub بالمتصفح.','Switched to another map style because the first one did not load.':'تحولت لنمط خريطة ثاني لأن الأول ما تحمّل.','Street':'شوارع','Satellite':'قمر صناعي','Could not capture the map. Try again.':'ما كدرت ألتقط الخريطة. جرب مرة ثانية.'});
+async function imgOut(b,name,copy){
+ if(copy&&navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);return toast('Image copied. Paste it where you want.')}catch(e){}}
+ LB=b;
+ $('#m').innerHTML=`<h3 style="margin:0 0 6px">${esc(name)}</h3><p class="mu" style="margin:0 0 10px;font-size:13px">Press and hold the image (or right-click) to copy or save it.</p><img src="${URL.createObjectURL(b)}" style="max-width:100%;border-radius:6px;border:1px solid var(--bd)"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="dl(LB,'${esc(name)}.png')">Download PNG</button></div>`;
+ openM();
+}
+async function shot(copy){
+ if(typeof html2canvas=='undefined')return alert(tr('Screenshot library did not load. Check the internet connection.'));
+ try{
+  const c=await html2canvas($('#map'),{useCORS:true,ignoreElements:n=>n.classList&&(n.classList.contains('leaflet-control-zoom')||n.classList.contains('leaflet-control-layers'))});
+  imgOut(await new Promise(r=>c.toBlob(r,'image/png')),'map',copy);
+ }catch(e){alert(tr('Could not capture the map. Try again.'))}
+}
+$('#lg').addEventListener('keydown',e=>{if(e.key=='Enter')doLogin()});
+document.documentElement.lang=lang;if(lang=='ar')document.documentElement.dir='rtl';
+setInterval(()=>{const c=$('#clk');if(c)c.textContent=new Date().toLocaleString(lang=='ar'?'ar-IQ':undefined)},1000);
+mo.observe(document.body,{childList:true,subtree:true});
+render();
+
+</script></body></html>
