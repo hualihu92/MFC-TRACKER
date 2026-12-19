@@ -4,6 +4,7 @@
 <title>MFC TRACKER</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -121,13 +122,12 @@ T.sites.cd=['photo','Done not uploaded','snag','Please enter the reason (PR snag
 T.tags={t:'TAGs',f:[['id','Code'],['gov','Governorate',IQ],['sub','Subcon'],['aaob','AAOB tag'],['aaobsn','AAOB SN'],['amia','AMIA tag'],['aim','AMIA SN'],['status','Status',['Done','Pending']],['reason','Pending reason','sn']],cd:['status','Pending','reason','Please enter the reason (why Pending).'],show:['id','gov','sub','aaob','aaobsn','amia','aim','status','reason']};
 T.sites.show=['id','gov','lat','lon','scope','smp','ndpd','idate','photo','snag','status','map','team','notes'];
 let mp=null,mt='all',ft='';
-let D;try{D=JSON.parse(localStorage.getItem('mfc'))}catch(e){}
-D=D||{sites:[],links:[]};D.tags=D.tags||[];
+let D={sites:[],links:[],tags:[]};
 let tab='home',q='',fs='',ed=null;
 const $=s=>document.querySelector(s),
 esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bdg=s=>s?`<span class="b" style="background:${COL[s]||'#7a8793'}">${esc(s)}</span>`:'';
-function save(){try{localStorage.setItem('mfc',JSON.stringify(D))}catch(e){}}
+function save(){sync()}
 function calc(r){
  const [a,b,c,d]=[r.la,r.oa,r.lb,r.ob].map(parseFloat);
  if([a,b,c,d].some(isNaN))return{km:'',az:''};
@@ -227,7 +227,7 @@ function drawMap(){
 }
 function render(){
  head();
- if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return loginView()}
+ if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return BOOT?($('#lg').className='on',$('#lg').innerHTML='<div class="c">Loading...</div>'):PEND?pendView():loginView()}
  if((tab=='users'||tab=='log')&&!can('users'))tab='dash';
  if(tab=='trash'&&!can('edit'))tab='home';
  purge();
@@ -253,69 +253,107 @@ function trDom(){
  mo.observe(document.body,{childList:true,subtree:true});
 }
 const mo=new MutationObserver(trDom);
-/* ===== users & permissions ===== */
+/* ===== Supabase: login, data sync, users ===== */
 const RL={admin:'Admin',manager:'Manager',viewer:'Viewer'};
-let U;try{U=JSON.parse(localStorage.getItem('mfc_users'))}catch(e){}U=U||[];
-let me=U.find(z=>z.u==localStorage.getItem('mfc_me')&&z.on)||null;
-const saveU=()=>{try{localStorage.setItem('mfc_users',JSON.stringify(U))}catch(e){}};
+const SB=window.supabase?window.supabase.createClient('https://harzgsgtldgeqhjwdzhe.supabase.co','sb_publishable_xIHCttGy_7OA1yelW9K_kg_EZMYGMBJ'):null;
+let U=[],me=null,PEND=null,BOOT=true,lmode='in',SD=new Map(),busy=false,again=false,CHN=null,rtm=0;
 const can=a=>!!me&&(me.role=='admin'||(me.role=='manager'&&a!='del'&&a!='users')||a=='view');
-const admins=()=>U.filter(x=>x.role=='admin'&&x.on).length;
-async function hs(u,p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mfc|'+u.toLowerCase()+'|'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function loginView(){
- const f=!U.length;
+const sj=r=>JSON.stringify(r,Object.keys(r).sort());
+Object.assign(AR,{'Email':'البريد الإلكتروني','Create account':'إنشاء حساب','I already have an account':'عندي حساب','Create a new account':'إنشاء حساب جديد','Your account is waiting for approval by the admin.':'حسابك بانتظار موافقة المدير.','Check again':'تحقق مرة ثانية','Loading...':'جاري التحميل...','Could not save. Your changes were reverted.':'ما انحفظ. رجّعنا التعديلات.','New users register from the login screen, then you activate them here.':'المستخدمين الجدد يسجلون من شاشة الدخول وبعدها تفعّلهم هنا.','Password must be at least 6 characters.':'كلمة السر لازم 6 أحرف على الأقل.','The server library did not load. Check the internet connection.':'مكتبة السيرفر ما تحمّلت. تأكد من الإنترنت.'});
+async function loadTrash(){
+ const {data}=await SB.from('trash').select('*').order('deleted_at',{ascending:false});
+ TR=(data||[]).map(x=>({k:x.kind,r:x.data,d:x.deleted_at,uid:x.uid}));TS=new Set(TR.map(x=>x.uid));
+}
+async function loadUsers(){const {data}=await SB.from('profiles').select('*').order('created_at');U=(data||[]).map(p=>({id:p.id,name:p.name,u:p.username,role:p.role,on:p.active}))}
+async function loadAll(){
+ const rows=[];
+ for(let f=0;;f+=1000){const {data,error}=await SB.from('records').select('kind,id,data,created_at').order('created_at').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+ const n={sites:[],links:[],tags:[]};SD=new Map();
+ rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;r.id=x.id;n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:sj(r)})});
+ D=n;await loadTrash();
+ if(can('edit')){const {data}=await SB.from('activity').select('*').order('at',{ascending:false}).limit(300);LG=(data||[]).map(x=>({t:x.at,u:x.username,a:x.action,k:x.kind,id:x.ref||''}))}
+}
+async function sync(){
+ if(!SB||!me)return;if(busy){again=true;return}busy=true;
+ try{do{
+  again=false;const cur=new Map(),up=[],del=[];
+  ['sites','links','tags'].forEach(k=>D[k].forEach(r=>cur.set(k+'|'+r.id,{k,r,s:sj(r)})));
+  cur.forEach((v,ky)=>{const o=SD.get(ky);if(!o||o.s!=v.s)up.push([ky,v])});
+  SD.forEach((v,ky)=>{if(!cur.has(ky))del.push([ky,v])});
+  const nt=TR.filter(x=>!x.uid||!TS.has(x.uid)),dt=[...TS].filter(u=>!TR.some(x=>x.uid==u));
+  if(nt.length){const {error}=await SB.from('trash').insert(nt.map(x=>({kind:x.k,id:String(x.r.id),data:x.r,deleted_at:x.d})));if(error)throw error}
+  if(up.length){const {error}=await SB.from('records').upsert(up.map(([ky,v])=>({kind:v.k,id:String(v.r.id),data:v.r})),{onConflict:'kind,id'});if(error)throw error;up.forEach(([ky,v])=>SD.set(ky,{k:v.k,id:String(v.r.id),s:v.s}))}
+  for(const [ky,v] of del){const {error}=await SB.from('records').delete().eq('kind',v.k).eq('id',v.id);if(error)throw error;SD.delete(ky)}
+  for(const u of dt){const {error}=await SB.from('trash').delete().eq('uid',u);if(error)throw error;TS.delete(u)}
+  if(nt.length)await loadTrash();
+ }while(again)}
+ catch(e){busy=false;again=false;alert(tr('Could not save. Your changes were reverted.')+'\n'+(e.message||''));try{await loadAll()}catch(x){}render()}
+ busy=false;
+}
+function ping(){clearTimeout(rtm);rtm=setTimeout(function f(){if(!me)return;if(busy||$('#m').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){rtm=setTimeout(f,2000);return}loadAll().then(render).catch(()=>{})},900)}
+function subscribe(){
+ if(CHN)SB.removeChannel(CHN);
+ CHN=SB.channel('mfc').on('postgres_changes',{event:'*',schema:'public',table:'records'},ping).on('postgres_changes',{event:'*',schema:'public',table:'trash'},ping)
+ .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>{if(can('users'))loadUsers().then(()=>{if(tab=='users'||tab=='home')render()})}).subscribe();
+}
+function loginView(msg){
+ const up=lmode=='up';$('#lg').className='on';
+ $('#lg').innerHTML=`<div class="c" style="width:min(380px,92vw)"><h2 style="margin:0 0 4px">MFC TRACKER</h2><p class="mu" style="margin:0 0 12px">${up?'Create account':'Sign in'}</p>
+ ${up?'<label>Full name</label><input id="lf">':''}<label>Email</label><input id="lu" type="email" autocomplete="username">
+ <label style="margin-top:8px">Password</label><input id="lp" type="password" autocomplete="${up?'new-password':'current-password'}">
+ <p id="le" style="color:#d1453b;min-height:20px;margin:6px 0">${esc(msg||'')}</p>
+ <button class="p" style="width:100%" onclick="doLogin()">${up?'Create account':'Sign in'}</button>
+ <p style="margin:12px 0 0;text-align:center"><a href="#" onclick="lmode='${up?'in':'up'}';loginView();return false">${up?'I already have an account':'Create a new account'}</a></p>
+ <p class="mu" style="font-size:12px;margin:12px 0 0">Created by Hussein ALHALBOOSI</p></div>`;
+}
+function pendView(){
  $('#lg').className='on';
- $('#lg').innerHTML=`<div class="c" style="width:min(380px,92vw)"><h2 style="margin:0 0 4px">MFC TRACKER</h2>
- <p class="mu" style="margin:0 0 12px">${f?'Welcome. Create the first admin account to start.':'Sign in'}</p>
- ${f?'<label>Full name</label><input id="lf">':''}<label>Username</label><input id="lu" autocomplete="username">
- <label style="margin-top:8px">Password</label><input id="lp" type="password" autocomplete="current-password">
- <p id="le" style="color:#d1453b;min-height:20px;margin:6px 0"></p>
- <button class="p" style="width:100%" onclick="doLogin()">${f?'Create admin account':'Sign in'}</button>
- <p class="mu" style="font-size:12px;margin:14px 0 0">Created by Hussein ALHALBOOSI</p></div>`;
+ $('#lg').innerHTML=`<div class="c" style="width:min(380px,92vw);text-align:center"><h2 style="margin:0 0 10px">MFC TRACKER</h2><p>Your account is waiting for approval by the admin.</p><div class="bar" style="justify-content:center"><button class="p" onclick="start(PEND)">Check again</button><button class="s" onclick="logout()">Log out</button></div></div>`;
 }
 async function doLogin(){
- if(!(window.crypto&&crypto.subtle))return alert('Please open the site from its https link.');
- const u=$('#lu').value.trim(),p=$('#lp').value;if(!u||!p)return;
- const h=await hs(u,p);
- if(!U.length){U.push({name:$('#lf').value.trim()||u,u,h,role:'admin',on:true});saveU();return enter(U[0])}
- const x=U.find(z=>z.u.toLowerCase()==u.toLowerCase()&&z.h==h&&z.on);
- x?enter(x):$('#le').textContent='Incorrect username or password.';
+ if(!$('#lu'))return;
+ if(!SB)return $('#le').textContent=tr('The server library did not load. Check the internet connection.');
+ const email=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value,up=lmode=='up';if(!email||!pw)return;
+ if(up&&pw.length<6)return $('#le').textContent=tr('Password must be at least 6 characters.');
+ const r=up?await SB.auth.signUp({email,password:pw,options:{data:{username:email,name:$('#lf').value.trim()||email.split('@')[0]}}}):await SB.auth.signInWithPassword({email,password:pw});
+ if(r.error)return $('#le').textContent=r.error.message;
+ if(!r.data.session)return $('#le').textContent='Check your email to confirm the account, or turn off "Confirm email" in Supabase.';
+ await start(r.data.user);
 }
-function enter(x){me=x;localStorage.setItem('mfc_me',x.u);$('#lg').className='';tab='home';render()}
-function logout(){localStorage.removeItem('mfc_me');me=null;render()}
+async function start(u){
+ PEND=null;BOOT=true;me=null;render();let p=null;
+ for(let i=0;i<4&&!p;i++){const r=await SB.from('profiles').select('*').eq('id',u.id).maybeSingle();p=r.data;if(!p)await new Promise(x=>setTimeout(x,700))}
+ BOOT=false;
+ if(!p){await logout();return loginView('Profile not found.')}
+ if(!p.active){PEND=u;return render()}
+ me={id:u.id,name:p.name,u:p.username,role:p.role};
+ try{await SB.rpc('purge_trash');await loadAll();if(can('users'))await loadUsers();subscribe()}catch(e){alert(e.message)}
+ tab='home';$('#lg').className='';render();
+}
+async function boot(){
+ if(!SB){BOOT=false;return render()}
+ SB.auth.onAuthStateChange(ev=>{if(ev=='SIGNED_OUT'&&me){me=null;render()}});
+ const {data}=await SB.auth.getSession();
+ if(data&&data.session)await start(data.session.user);else{BOOT=false;render()}
+}
+async function logout(){
+ if(SB){if(CHN){SB.removeChannel(CHN);CHN=null}await SB.auth.signOut()}
+ me=null;PEND=null;D={sites:[],links:[],tags:[]};TR=[];LG=[];UN=[];SD=new Map();U=[];lmode='in';render();
+}
 function usersView(){
- return`<div class="bar"><button class="p" onclick="openU(-1)">+ Add user</button><span class="mu" style="align-self:center">Admin: everything. Manager: add, edit, export. Viewer: read only.</span></div>
- <div class="w"><table><tr><th>Full name</th><th>Username</th><th>Role</th><th>Active</th><th></th></tr>
- ${U.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td>
- <td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td>
- <td><button title="Reset password" onclick="openU(${i})">🔑</button><button title="Delete" onclick="delU(${i})">🗑️</button></td></tr>`).join('')}</table></div>`;
+ return`<p class="mu" style="margin:0 0 10px">New users register from the login screen, then you activate them here.</p><div class="w"><table><tr><th>Full name</th><th>Email</th><th>Role</th><th>Active</th></tr>
+ ${U.map((x,i)=>`<tr class="${x.on?'':'y'}"><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td></tr>`).join('')}</table></div>`;
 }
-function setRole(i,r){const x=U[i];if(x.role=='admin'&&r!='admin'&&admins()<2)alert(tr('At least one active admin is required.'));else{x.role=r;saveU();logA('Edited','users',x.u)}render()}
-function setOn(i,v){const x=U[i];if(!v&&(x==me||(x.role=='admin'&&admins()<2)))alert(tr('You cannot do this to your own account.'));else{x.on=v;saveU()}render()}
-function delU(i){const x=U[i];if(x==me||(x.role=='admin'&&admins()<2))return alert(tr('You cannot do this to your own account.'));if(confirm(tr('Delete')+' '+x.u+'?')){logA('Deleted','users',x.u);U.splice(i,1);saveU();render()}}
-function openU(i){
- const x=i<0?{name:'',u:''}:U[i];
- $('#m').innerHTML=`<h3 style="margin:0">${i<0?'Add user':'Reset password'}</h3><div class="fg">
- <div><label>Full name</label><input id="un" value="${esc(x.name)}"></div>
- <div><label>Username</label><input id="uu" value="${esc(x.u)}" ${i<0?'':'disabled'}></div>
- <div><label>Password</label><input id="up" type="password" placeholder="${i<0?'':'Leave empty to keep the current one'}"></div>
- ${i<0?`<div><label>Role</label><select id="ur">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${k=='viewer'?'selected':''}>${v}</option>`).join('')}</select></div>`:''}</div>
- <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="svU(${i})">Save</button></div>`;
- openM();
+async function upd(i,patch,act){
+ const x=U[i],{error}=await SB.from('profiles').update(patch).eq('id',x.id);
+ if(error)alert(error.message);else logA(act,'users',x.u);
+ await loadUsers();render();
 }
-async function svU(i){
- if(!can('users'))return;
- const n=$('#un').value.trim(),u=$('#uu').value.trim(),p=$('#up').value;
- if(i<0){
-  if(!n||!u||!p)return alert(tr('All fields are required.'));
-  if(U.some(x=>x.u.toLowerCase()==u.toLowerCase()))return alert(tr('This username already exists.'));
-  U.push({name:n,u,h:await hs(u,p),role:$('#ur').value,on:true});logA('Added','users',u);
- }else{const x=U[i];if(n)x.name=n;if(p)x.h=await hs(x.u,p);logA('Edited','users',x.u)}
- saveU();$('#m').close();render();
-}
+function setRole(i,r){upd(i,{role:r},'Edited')}
+function setOn(i,v){upd(i,{active:v},'Edited')}
 /* ===== sort, paging, log, backup, excel, print, screenshot ===== */
-let so=null,pg=0,PS=25,printing=false,LG;
-try{LG=JSON.parse(localStorage.getItem('mfc_log'))}catch(e){}LG=LG||[];
-function logA(a,k,id){LG.unshift({t:new Date().toISOString(),u:me?me.u:'',a,k,id:String(id==null?'':id)});LG=LG.slice(0,500);try{localStorage.setItem('mfc_log',JSON.stringify(LG))}catch(e){}}
+let so=null,pg=0,PS=25,printing=false,LG=[];
+function logA(a,k,id){LG.unshift({t:new Date().toISOString(),u:me?me.u:'',a,k,id:String(id==null?'':id)});LG=LG.slice(0,500);if(SB&&me&&can('edit'))SB.from('activity').insert({username:me.u,action:a,kind:k,ref:String(id==null?'':id)}).then(()=>{})}
 const KN={sites:'Sites',links:'Microwave',tags:'TAGs',users:'Users',data:'Backup'},NS={sites:'site',links:'link',tags:'tag'};
 function logView(n=500){
  return LG.length?`<div class="w" style="max-height:360px"><table><tr><th>Time</th><th>User</th><th>Action</th><th>Type</th><th>ID</th></tr>${LG.slice(0,n).map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString(lang=='ar'?'ar-IQ':undefined))}</td><td>${esc(x.u)}</td><td>${x.a}</td><td>${KN[x.k]||esc(x.k)}</td><td>${esc(x.id)}</td></tr>`).join('')}</table></div>`:'<div class="em">No activity yet.</div>';
@@ -461,7 +499,6 @@ async function cimg(id,copy){
  const b=await new Promise(r=>t.toBlob(r,'image/png'));
  return imgOut(b,id,copy);
 }
-(function(){let ch=0;['sites','links','tags'].forEach(k=>{const keys=new Set(T[k].f.map(x=>x[0]).concat(['_c','_u']));D[k].forEach(r=>{Object.keys(r).forEach(n=>{if(!keys.has(n)){delete r[n];ch++}});if(k!='tags'&&r.status&&!ST.includes(r.status)){r.status='';ch++}})});if(ch)save()})();
 /* ===== inline editing ===== */
 Object.assign(AR,{'Add row':'إضافة صف','Tip: click any cell to edit it directly.':'تلميح: اضغط على أي خانة لتعديلها مباشرة.'});
 function ctl(f,v,id){
@@ -533,12 +570,12 @@ function exPrint(d){
 }
 /* ===== bulk, undo, trash, colors, freeze, alerts ===== */
 const VC={Accepted:'g',Done:'g','Done and uploaded':'g',Pending:'y','Done not uploaded':'y'},tdy=()=>new Date().toISOString().slice(0,10);
-let TR;try{TR=JSON.parse(localStorage.getItem('mfc_trash'))}catch(e){}TR=TR||[];
+let TR=[],TS=new Set();
 let FZ;try{FZ=JSON.parse(localStorage.getItem('mfc_fz'))}catch(e){}FZ=FZ||{};['sites','links','tags'].forEach(k=>FZ[k]=FZ[k]||[]);
 let SEL={sites:new Set(),links:new Set(),tags:new Set()},BK='',UN=[],ALS=[];
 Object.assign(AR,{'Trash':'السلة','Undo':'تراجع','Restore':'استرجاع','Delete forever':'حذف نهائي','Deleted on':'تاريخ الحذف','Days left':'الأيام المتبقية','Trash is empty.':'السلة فارغة.','Records in the trash are deleted automatically after 10 days.':'السجلات بالسلة تنحذف تلقائياً بعد 10 أيام.','Edit selected':'تعديل المحدد','Delete selected':'حذف المحدد','Clear selection':'إلغاء التحديد','selected':'محدد','Apply':'تطبيق','Field':'الحقل','Value':'القيمة','Alerts':'التنبيهات','View':'عرض','No alerts. Everything looks good.':'ما كو تنبيهات. كل شي تمام.','Freeze column':'تثبيت العمود','Undone':'تم التراجع','A record with this ID already exists.':'يوجد سجل بنفس الرقم.'});
-const saveT=()=>{try{localStorage.setItem('mfc_trash',JSON.stringify(TR))}catch(e){}};
-function purge(){const n=TR.length;TR=TR.filter(x=>Date.now()-new Date(x.d)<10*864e5);if(TR.length!=n)saveT()}
+const saveT=()=>{};
+function purge(){TR=TR.filter(x=>{const ok=Date.now()-new Date(x.d)<10*864e5;if(!ok&&x.uid)TS.delete(x.uid);return ok})}
 const left=x=>Math.max(0,Math.ceil(10-(Date.now()-new Date(x.d))/864e5));
 function snap(){UN.push(JSON.stringify({D,t:TR}));if(UN.length>25)UN.shift()}
 function undo(){if(!UN.length||!can('edit'))return;const x=JSON.parse(UN.pop());D=x.D;TR=x.t;save();saveT();render();toast('Undone')}
@@ -577,10 +614,11 @@ function frz(k){
  sh.forEach((c,j)=>{if(!FZ[k].includes(c))return;const ix=j+(can('edit')?1:0);if(!hs[ix])return;const w=hs[ix].offsetWidth;
   [...t.rows].forEach(r=>{const x=r.cells[ix];if(x){x.classList.add('fz');x.style.insetInlineStart=off+'px'}});off+=w});
 }
-function restoreT(i){
+async function restoreT(i){
  if(!can('edit'))return;const x=TR[i];
  if(D[x.k].some(r=>r.id==x.r.id))return alert(tr('A record with this ID already exists.'));
- snap();D[x.k].push(x.r);TR.splice(i,1);logA('Restored',x.k,x.r.id);save();saveT();render();
+ const {error}=await SB.rpc('restore_trash',{t:x.uid});if(error)return alert(error.message);
+ logA('Restored',x.k,x.r.id);await loadAll();render();
 }
 function foreverT(i){if(!can('del')||!confirm(tr('Delete forever')+'?'))return;snap();TR.splice(i,1);saveT();render()}
 function trashView(){
@@ -600,7 +638,8 @@ function alerts(){
   ['⏳',atp,a?'سجل ATP ما زال Pending بعد أكثر من 14 يوم من النصب':'records still ATP Pending more than 14 days after installation'],
   ['🕒',stale,a?'سجل بدون تحديث منذ أكثر من 30 يوم':'records not updated for more than 30 days']];
  L.forEach(([i,it,t])=>{if(it.length)A.push({i,it,t:it.length+' '+t})});
- if(ex)A.push({i:'🗑️',it:null,t:ex+' '+(a?'سجل بالسلة راح ينحذف خلال يومين':'records in Trash will be deleted within 2 days')});
+ if(ex)A.push({i:'🗑️',it:null,go:'trash',t:ex+' '+(a?'سجل بالسلة راح ينحذف خلال يومين':'records in Trash will be deleted within 2 days')});
+ if(can('users')){const n=U.filter(x=>!x.on).length;if(n)A.push({i:'👤',it:null,go:'users',t:n+' '+(a?'مستخدم بانتظار الموافقة':'users waiting for approval')})}
  return A;
 }
 function alertsHtml(){
@@ -608,7 +647,7 @@ function alertsHtml(){
  return ALS.length?ALS.map((x,n)=>`<div class="al"><span>${x.i}</span><span class="grow">${esc(x.t)}</span><button class="s" onclick="showAl(${n})">View</button></div>`).join(''):'<div class="em">No alerts. Everything looks good.</div>';
 }
 function showAl(n){
- const x=ALS[n];if(!x.it){$('#m').close();tab='trash';return render()}
+ const x=ALS[n];if(!x.it){$('#m').close();tab=x.go;return render()}
  $('#m').innerHTML=`<h3 style="margin:0 0 10px">${esc(x.t)}</h3><div class="w" style="max-height:380px"><table><tr><th>Type</th><th>ID</th><th class="ac"></th></tr>${x.it.slice(0,200).map(([k,i])=>`<tr><td>${KN[k]}</td><td>${esc(D[k][i].id)}</td><td class="ac">${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}</td></tr>`).join('')}</table></div><div style="text-align:end;margin-top:10px"><button class="s" onclick="$('#m').close()">Cancel</button></div>`;
  openM();
 }
@@ -633,6 +672,6 @@ $('#lg').addEventListener('keydown',e=>{if(e.key=='Enter')doLogin()});
 document.documentElement.lang=lang;if(lang=='ar')document.documentElement.dir='rtl';
 setInterval(()=>{const c=$('#clk');if(c)c.textContent=new Date().toLocaleString(lang=='ar'?'ar-IQ':undefined)},1000);
 mo.observe(document.body,{childList:true,subtree:true});
-render();
+render();boot();
 
 </script></body></html>
