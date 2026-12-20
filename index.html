@@ -213,10 +213,10 @@ function drawMap(){
  if(mp){mp.remove();mp=null}
  mp=L.map('map',{preferCanvas:true});
  const tl=(u,a)=>L.tileLayer(u,{maxZoom:19,crossOrigin:true,attribution:a}),
- BL={Street:tl('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'),Light:tl('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png','© OpenStreetMap © CARTO'),Satellite:tl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles © Esri')};
+ BL={Street:tl('https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'),Satellite:tl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles © Esri')};
  let cur=BL[localStorage.getItem('mfc_base')]||BL.Street,okT=0,badT=0;cur.addTo(mp);
  Object.values(BL).forEach(l=>{l.on('tileload',()=>okT++);l.on('tileerror',()=>{badT++;
-  if(!okT&&badT==4&&cur==BL.Street){mp.removeLayer(cur);cur=BL.Light;cur.addTo(mp);toast('Switched to another map style because the first one did not load.')}
+  if(!okT&&badT==4&&cur==BL.Street){mp.removeLayer(cur);cur=BL.Satellite;cur.addTo(mp);toast('Switched to another map style because the first one did not load.')}
   else if(!okT&&badT==12&&$('#map')){const n=document.createElement('div');n.className='mapnote';n.textContent=tr('The map background is blocked in this view. Open the site from its GitHub link in your browser.');$('#map').appendChild(n)}})});
  L.control.layers(BL).addTo(mp);mp.on('baselayerchange',e=>{cur=e.layer;try{localStorage.setItem('mfc_base',e.name)}catch(x){}});
  const ok=(...v)=>v.every(x=>x!==''&&x!=null&&!isNaN(parseFloat(x))),pts=[];let ns=0,nl=0,miss=0,last=null;
