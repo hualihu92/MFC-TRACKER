@@ -102,6 +102,18 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 #bk b{align-self:center}
 @media print{.ck,.pin,#ub{display:none!important}}
 .mapnote{position:absolute;z-index:999;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);color:var(--tx);padding:12px 18px;border-radius:10px;box-shadow:var(--sh);text-align:center;max-width:80%}
+@media(max-width:700px){
+#tb{max-height:none;overflow:visible;background:none;border:0;box-shadow:none}
+#tb table,#tb tbody{display:block}#tb tr:first-child{display:none}
+#tb tr{display:block;position:relative;background:linear-gradient(160deg,var(--card),var(--c2));border:1px solid var(--bd);border-radius:14px;box-shadow:var(--sh);margin-bottom:12px;padding:8px 14px}
+#tb td{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:none;white-space:normal;text-align:end;border-bottom:1px dashed var(--bd);padding:8px 6px;border-radius:6px}
+#tb td::before{content:attr(data-l);color:var(--mu);font-size:12px;text-align:start;flex:none}
+#tb td:empty::after{content:'—';color:var(--mu)}
+#tb td[data-c=id]{font-weight:700;font-size:16px;padding-inline-end:40px}
+#tb td.ck{position:absolute;top:10px;inset-inline-end:10px;width:auto;padding:0;border:0}#tb td.ck::before{content:none}
+#tb td.ac{justify-content:flex-end;border:0;gap:10px}#tb td.ac::before{content:none}#tb td.ac button{font-size:20px;padding:4px 8px}
+#tb .fz{position:static!important}.pin{display:none}
+}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><button id="ub" class="s" onclick="undo()" style="display:none">↩ Undo</button><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
@@ -156,7 +168,7 @@ function tbl(k){
  const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/PS));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
  const vis=printing?rows:rows.slice(pg*PS,pg*PS+PS);
  $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
- ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}"${can('edit')&&c!='km'&&c!='az'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${esc(r[c])}</td>`).join('')}
+ ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${esc(r[c])}</td>`).join('')}
  <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${pgs>1&&!printing?`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center"><button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}')">Previous</button><span class="mu">${tr('Page')} ${pg+1} / ${pgs} (${tot})</span><button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}')">Next</button></div>`:''}`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
  frz(k);bulkBar(k);
@@ -340,9 +352,32 @@ async function logout(){
  if(SB){if(CHN){SB.removeChannel(CHN);CHN=null}await SB.auth.signOut()}
  me=null;PEND=null;D={sites:[],links:[],tags:[]};TR=[];LG=[];UN=[];SD=new Map();U=[];lmode='in';render();
 }
+Object.assign(AR,{'Change password':'تغيير كلمة السر','New password':'كلمة السر الجديدة','Confirm password':'تأكيد كلمة السر','Password changed':'تم تغيير كلمة السر','Passwords do not match.':'كلمتا السر غير متطابقتين.','Delete user':'حذف المستخدم'});
+function openPw(i){
+ $('#m').innerHTML=`<h3 style="margin:0">${tr('Change password')}${i<0?'':' - '+esc(U[i].u)}</h3><div class="fg"><div><label>New password</label><input id="pw1" type="password" autocomplete="new-password"></div><div><label>Confirm password</label><input id="pw2" type="password" autocomplete="new-password"></div></div>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="svPw(${i})">Save</button></div>`;
+ openM();
+}
+async function svPw(i){
+ const a=$('#pw1').value;
+ if(a.length<6)return alert(tr('Password must be at least 6 characters.'));
+ if(a!=$('#pw2').value)return alert(tr('Passwords do not match.'));
+ if(i>=0&&!can('users'))return;
+ const {error}=i<0?await SB.auth.updateUser({password:a}):await SB.rpc('admin_set_password',{uid:U[i].id,new_password:a});
+ if(error)return alert(error.message);
+ $('#m').close();toast('Password changed');if(i>=0)logA('Edited','users',U[i].u);
+}
+async function delUser(i){
+ const x=U[i];if(!can('users')||x.role=='admin'||x.id==me.id)return;
+ if(!confirm(tr('Delete user')+' '+x.u+'?'))return;
+ const {error}=await SB.rpc('admin_delete_user',{uid:x.id});
+ if(error)return alert(error.message);
+ logA('Deleted','users',x.u);await loadUsers();render();
+}
 function usersView(){
- return`<p class="mu" style="margin:0 0 10px">New users register from the login screen, then you activate them here.</p><div class="w"><table><tr><th>Full name</th><th>Email</th><th>Role</th><th>Active</th></tr>
- ${U.map((x,i)=>`<tr class="${x.on?'':'y'}"><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td></tr>`).join('')}</table></div>`;
+ return`<p class="mu" style="margin:0 0 10px">New users register from the login screen, then you activate them here.</p><div class="w"><table><tr><th>Full name</th><th>Email</th><th>Role</th><th>Active</th><th class="ac"></th></tr>
+ ${U.map((x,i)=>`<tr class="${x.on?'':'y'}"><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td>
+ <td class="ac"><button title="Change password" onclick="openPw(${i})">🔑</button>${x.role!='admin'&&x.id!=me.id?`<button title="Delete user" onclick="delUser(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 async function upd(i,patch,act){
  const x=U[i],{error}=await SB.from('profiles').update(patch).eq('id',x.id);
@@ -427,7 +462,7 @@ async function imp(k,inp){
 }
 /* ===== theme, icons, dashboard ===== */
 const SV=d=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,
-IC={globe:SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'),out:SV('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>')},
+IC={globe:SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'),out:SV('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>'),key:SV('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>')},
 TH={light:'#e8edf3',dark:'#17212b',midnight:'#4b3fb0',sepia:'#d9c29a'},
 NI={trash:'🗑️',tags:'🏷️',home:'🏠',dash:'📊',sites:'🗼',links:'📡',map:'🗺️',users:'👥',log:'📜'},
 P=['#2a7fd4','#2e9e5b','#d98e04','#d1453b','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
@@ -437,7 +472,7 @@ function setTh(t){th=t;localStorage.setItem('mfc_theme',t);document.documentElem
 function head(){
  $('#hr').innerHTML=`${me?`<span class="hb"><b class="av">${esc(me.name.charAt(0).toUpperCase())}</b>${esc(me.name)} (${tr(RL[me.role])})</span>`:''}
  <span class="sw" title="Theme">${Object.entries(TH).map(([k,c])=>`<i title="${k[0].toUpperCase()+k.slice(1)}" class="${th==k?'on':''}" style="background:${c}" onclick="setTh('${k}')"></i>`).join('')}</span>
- <button class="hb" onclick="setLang('${lang=='ar'?'en':'ar'}')">${IC.globe}${lang=='ar'?'English':'العربية'}</button>${me?`<button class="hb out" onclick="logout()">${IC.out}Log out</button>`:''}`;
+ <button class="hb" onclick="setLang('${lang=='ar'?'en':'ar'}')">${IC.globe}${lang=='ar'?'English':'العربية'}</button>${me?`<button class="hb" onclick="openPw(-1)">${IC.key}Change password</button><button class="hb out" onclick="logout()">${IC.out}Log out</button>`:''}`;
 }
 Object.assign(AR,{'Report filters':'فلاتر التقرير','All':'الكل','Region':'المنطقة','Team / Subcon':'الفريق / المقاول','From':'من','To':'إلى','Reset filters':'مسح الفلاتر','Group by':'تجميع حسب','Bar':'أعمدة','Doughnut':'دائري','Line':'خطي','Month':'الشهر','Total records':'إجمالي السجلات','Done rate':'نسبة الإنجاز','Total distance (km)':'إجمالي المسافة (كم)','Status overview':'نظرة على الحالات','By region':'حسب المنطقة','Team performance':'أداء الفرق','Monthly trend':'الاتجاه الشهري','Custom report':'تقرير مخصص','Records':'السجلات','Export filtered Excel':'تصدير النتائج إلى Excel','Download PNG':'تنزيل PNG','Copy':'نسخ','Theme':'الثيم','Light':'فاتح','Dark':'داكن','Midnight':'منتصف الليل','Sepia':'سيبيا','No data for these filters.':'لا توجد بيانات لهذه الفلاتر.','Links':'الروابط','Name':'الاسم','Charts library did not load. Check the internet connection.':'مكتبة الرسوم ما تحمّلت. تأكد من الإنترنت.'});
 Object.assign(AR,{'Home':'الرئيسية','Filter by':'تصفية حسب','Welcome':'أهلاً','Needs follow-up (Rejected)':'تحتاج متابعة (مرفوض)','Recent activity':'آخر النشاطات','Nothing needs follow-up. All clear.':'ما كو شي يحتاج متابعة.','Here is what needs your attention.':'هذا اللي يحتاج انتباهك.'});
