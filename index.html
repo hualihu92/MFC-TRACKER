@@ -2,6 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MFC TRACKER</title>
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a1c2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MFC Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -100,7 +108,7 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 .ck{width:34px;text-align:center}.ck input{width:auto}.pin{opacity:.3;cursor:pointer;margin-inline-start:6px;font-size:11px}.pin.on,th:hover .pin{opacity:1}
 .al{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}.al:last-child{border:0}.grow{flex:1}
 #bk b{align-self:center}
-@media print{.ck,.pin,#ub{display:none!important}}
+@media print{.ck,.pin{display:none!important}}
 .mapnote{position:absolute;z-index:999;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);color:var(--tx);padding:12px 18px;border-radius:10px;box-shadow:var(--sh);text-align:center;max-width:80%}
 @media(max-width:700px){
 #tb{max-height:none;overflow:visible;background:none;border:0;box-shadow:none}
@@ -114,9 +122,11 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 #tb td.ac{justify-content:flex-end;border:0;gap:10px}#tb td.ac::before{content:none}#tb td.ac button{font-size:20px;padding:4px 8px}
 #tb .fz{position:static!important}.pin{display:none}
 }
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.chk label{display:flex;align-items:center;gap:8px;margin:0;color:var(--tx);font-size:14px}.chk input{width:auto}
+.fb{padding:3px 10px;font-size:13px}#po h3{margin:16px 0 6px}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
-<div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><button id="ub" class="s" onclick="undo()" style="display:none">↩ Undo</button><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
+<div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
 <dialog id="m"></dialog>
 <div id="po"></div>
 <div id="lg"></div>
@@ -132,7 +142,7 @@ const T={
 };
 T.sites.cd=['photo','Done not uploaded','snag','Please enter the reason (PR snags).'];
 T.tags={t:'TAGs',f:[['id','Code'],['gov','Governorate',IQ],['sub','Subcon'],['aaob','AAOB tag'],['aaobsn','AAOB SN'],['amia','AMIA tag'],['aim','AMIA SN'],['status','Status',['Done','Pending']],['reason','Pending reason','sn']],cd:['status','Pending','reason','Please enter the reason (why Pending).'],show:['id','gov','sub','aaob','aaobsn','amia','aim','status','reason']};
-T.sites.show=['id','gov','lat','lon','scope','smp','ndpd','idate','photo','snag','status','map','team','notes'];
+T.sites.show=['id','gov','lat','lon','scope','smp','ndpd','idate','photo','snag','files','status','map','team','notes'];
 let mp=null,mt='all',ft='';
 let D={sites:[],links:[],tags:[]};
 let tab='home',q='',fs='',ed=null;
@@ -163,12 +173,12 @@ function vrows(k){
  return rows;
 }
 function tbl(k){
- const f=T[k].f,names=Object.fromEntries(f.map(x=>[x[0],x[1]]));names.km='Distance (km)';names.az='Azimuth';
+ const f=T[k].f,names=Object.fromEntries(f.map(x=>[x[0],x[1]]));names.km='Distance (km)';names.az='Azimuth';names.files='Photo report file';
  const rows=vrows(k),sh=T[k].show;
  const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/PS));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
  const vis=printing?rows:rows.slice(pg*PS,pg*PS+PS);
  $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
- ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${esc(r[c])}</td>`).join('')}
+ ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
  <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${pgs>1&&!printing?`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center"><button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}')">Previous</button><span class="mu">${tr('Page')} ${pg+1} / ${pgs} (${tot})</span><button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}')">Next</button></div>`:''}`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
  frz(k);bulkBar(k);
@@ -194,7 +204,7 @@ function sv(){
  if(!r.id)return alert(tr('ID is required.'));
  const c=T[k].cd;if(c){if(r[c[0]]==c[1]&&!r[c[2]])r[c[2]]=NR;if(r[c[0]]!=c[1])r[c[2]]=''}
  if(D[k].some((x,j)=>x.id==r.id&&j!=i))return alert(tr('This ID already exists.'));
- r._u=tdy();snap();if(i<0){r._c=tdy();D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
+ r._u=tdy();if(i<0){r._c=tdy();D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
  logA(i<0?'Added':'Edited',k,r.id);save();$('#m').close();render();
 }
 function pin(k,i){ft=D[k][i].id;fs='';q='';tab='map';render()}
@@ -242,13 +252,13 @@ function render(){
  if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return BOOT?($('#lg').className='on',$('#lg').innerHTML='<div class="c">Loading...</div>'):PEND?pendView():loginView()}
  if((tab=='users'||tab=='log')&&!can('users'))tab='dash';
  if(tab=='trash'&&!can('edit'))tab='home';
+ if(['sites','links','tags'].includes(tab)&&!okp(tab))tab='home';
  purge();
- $('#nav').innerHTML=[['home','Home'],['dash','Dashboard'],['sites','Sites'],['links','Microwave'],['tags','TAGs'],['map','Map']].concat(can('edit')?[['trash','Trash']]:[]).concat(can('users')?[['users','Users'],['log','Activity']]:[]).map(([id,l])=>`<button class="${tab==id?'on':''}" onclick="tab='${id}';q='';fs='';ft='';pg=0;so=null;render()"><span>${NI[id]}</span><em>${l}</em></button>`).join('');
+ $('#nav').innerHTML=[['home','Home'],['dash','Dashboard'],['sites','Sites'],['links','Microwave'],['tags','TAGs'],['map','Map']].filter(([id])=>!['sites','links','tags'].includes(id)||okp(id)).concat(can('edit')?[['trash','Trash']]:[]).concat(can('users')?[['users','Users'],['log','Activity']]:[]).map(([id,l])=>`<button class="${tab==id?'on':''}" onclick="tab='${id}';q='';fs='';ft='';pg=0;so=null;render()"><span>${NI[id]}</span><em>${l}</em></button>`).join('');
  $('#pt').innerHTML='<span>'+NI[tab]+'</span> '+{home:'Home',dash:'Dashboard',sites:'Sites',links:'Microwave',tags:'TAGs',map:'Map',trash:'Trash',users:'Users',log:'Activity'}[tab];
  $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?logView():tab=='trash'?trashView():list(tab);
  if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);
  $('#sb').classList.remove('open');
- $('#ub').style.display=can('edit')&&UN.length?'':'none';
 }
 /* ===== language ===== */
 let lang=localStorage.getItem('mfc_lang')||'en';
@@ -276,7 +286,7 @@ async function loadTrash(){
  const {data}=await SB.from('trash').select('*').order('deleted_at',{ascending:false});
  TR=(data||[]).map(x=>({k:x.kind,r:x.data,d:x.deleted_at,uid:x.uid}));TS=new Set(TR.map(x=>x.uid));
 }
-async function loadUsers(){const {data}=await SB.from('profiles').select('*').order('created_at');U=(data||[]).map(p=>({id:p.id,name:p.name,u:p.username,role:p.role,on:p.active}))}
+async function loadUsers(){const {data}=await SB.from('profiles').select('*').order('created_at');U=(data||[]).map(p=>({id:p.id,name:p.name,u:p.username,role:p.role,on:p.active,pages:p.pages||[],govs:p.govs||[]}))}
 async function loadAll(){
  const rows=[];
  for(let f=0;;f+=1000){const {data,error}=await SB.from('records').select('kind,id,data,created_at').order('created_at').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
@@ -338,7 +348,7 @@ async function start(u){
  BOOT=false;
  if(!p){await logout();return loginView('Profile not found.')}
  if(!p.active){PEND=u;return render()}
- me={id:u.id,name:p.name,u:p.username,role:p.role};
+ me={id:u.id,name:p.name,u:p.username,role:p.role,pages:p.pages||['sites','links','tags'],govs:p.govs||[]};
  try{await SB.rpc('purge_trash');await loadAll();if(can('users'))await loadUsers();subscribe()}catch(e){alert(e.message)}
  tab='home';$('#lg').className='';render();
 }
@@ -350,7 +360,7 @@ async function boot(){
 }
 async function logout(){
  if(SB){if(CHN){SB.removeChannel(CHN);CHN=null}await SB.auth.signOut()}
- me=null;PEND=null;D={sites:[],links:[],tags:[]};TR=[];LG=[];UN=[];SD=new Map();U=[];lmode='in';render();
+ me=null;PEND=null;D={sites:[],links:[],tags:[]};TR=[];LG=[];SD=new Map();U=[];lmode='in';render();
 }
 Object.assign(AR,{'Change password':'تغيير كلمة السر','New password':'كلمة السر الجديدة','Confirm password':'تأكيد كلمة السر','Password changed':'تم تغيير كلمة السر','Passwords do not match.':'كلمتا السر غير متطابقتين.','Delete user':'حذف المستخدم'});
 function openPw(i){
@@ -375,9 +385,9 @@ async function delUser(i){
  logA('Deleted','users',x.u);await loadUsers();render();
 }
 function usersView(){
- return`<p class="mu" style="margin:0 0 10px">New users register from the login screen, then you activate them here.</p><div class="w"><table><tr><th>Full name</th><th>Email</th><th>Role</th><th>Active</th><th class="ac"></th></tr>
- ${U.map((x,i)=>`<tr class="${x.on?'':'y'}"><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td>
- <td class="ac"><button title="Change password" onclick="openPw(${i})">🔑</button>${x.role!='admin'&&x.id!=me.id?`<button title="Delete user" onclick="delUser(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`;
+ return`<p class="mu" style="margin:0 0 10px">New users register from the login screen, then you activate them here.</p><div class="w"><table><tr><th>Full name</th><th>Email</th><th>Role</th><th>Active</th><th>Access</th><th class="ac"></th></tr>
+ ${U.map((x,i)=>`<tr class="${x.on?'':'y'}"><td>${esc(x.name)}</td><td>${esc(x.u)}</td><td><select onchange="setRole(${i},this.value)">${Object.entries(RL).map(([k,v])=>`<option value="${k}" ${x.role==k?'selected':''}>${v}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" ${x.on?'checked':''} onchange="setOn(${i},this.checked)"></td><td>${esc(accTxt(x))}</td>
+ <td class="ac"><button title="Permissions" onclick="openAcc(${i})">⚙️</button><button title="Change password" onclick="openPw(${i})">🔑</button>${x.role!='admin'&&x.id!=me.id?`<button title="Delete user" onclick="delUser(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 async function upd(i,patch,act){
  const x=U[i],{error}=await SB.from('profiles').update(patch).eq('id',x.id);
@@ -407,7 +417,7 @@ function homeView(){
  const rj=[];['sites','links'].forEach(k=>D[k].forEach((x,i)=>{if(x.photo=='Done not uploaded')rj.push([k,i,x])}));
  const all=recs(),tile=s=>`<div class="k" style="border-top-color:${COL[s]}" onclick="DF={t:'all',s:'${s}',r:'',m:'',f:'',e:''};tab='dash';render()"><b>${all.filter(x=>x.status==s).length}</b><small>${tr('ATP status')}: ${tr(s)}</small></div>`;
  return`<div class="c" style="margin-bottom:14px"><h3 style="font-size:18px">${tr('Welcome')} ${esc(me.name)}</h3><p class="mu" style="margin:4px 0 10px">Here is what needs your attention.</p>
- <div class="bar" style="margin:0">${can('edit')?`<button class="p" onclick="tab='sites';render();openF('sites',-1)">+ Add site</button><button class="p" onclick="tab='links';render();openF('links',-1)">+ Add link</button>`:''}<button class="s" onclick="tab='map';render()">🗺️ Map</button></div></div>
+ <div class="bar" style="margin:0">${can('edit')&&okp('sites')?`<button class="p" onclick="tab='sites';render();openF('sites',-1)">+ Add site</button>`:''}${can('edit')&&okp('links')?`<button class="p" onclick="tab='links';render();openF('links',-1)">+ Add link</button>`:''}<button class="s" onclick="tab='map';render()">🗺️ Map</button>${can('export')?'<button class="s" onclick="wkOpen()">📊 Report</button>':''}</div></div>
  <div class="kpis">${ST.map(tile).join('')}</div>
  <div class="grid"><div class="c"><h3>Alerts</h3>${alertsHtml()}</div><div class="c"><h3>Needs follow-up (Photo not uploaded)</h3>${rj.length?`<div class="w" style="max-height:360px"><table><tr><th>Type</th><th>ID</th><th>SMP ID</th><th>Governorate</th><th>Team</th><th>PR snags</th><th></th></tr>${rj.slice(0,50).map(([k,i,x])=>`<tr><td>${k=='sites'?'Sites':'Links'}</td><td>${esc(x.id)}</td><td>${esc(x.smp)}</td><td>${esc(x.gov)}</td><td>${esc(x.team)}</td><td title="${esc(x.snag)}">${esc(x.snag)}</td><td>${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}<button title="Show on map" onclick="pin('${k}',${i})">📍</button></td></tr>`).join('')}</table></div>`:'<div class="em">Nothing needs follow-up. All clear.</div>'}</div>
  <div class="c"><h3>Recent activity</h3>${logView(8)}</div></div>`;
@@ -416,7 +426,7 @@ function srt(c){so=so&&so.c==c?{c,d:-so.d}:{c,d:1};pg=0;tbl(tab)}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function dbar(){
- return`<div class="bar noprint"><button class="s" onclick="prn()">Print / PDF</button>${can('users')?`<button class="s" onclick="backup()">Download backup</button><button class="s" onclick="$('#fr').click()">Restore backup</button><input type="file" id="fr" hidden accept=".json" onchange="restore(this)">`:''}</div>`;
+ return`<div class="bar noprint"><button class="s" onclick="prn()">Print / PDF</button>${can('export')?`<button class="s" onclick="wkOpen()">Report</button>`:''}${can('users')?`<button class="s" onclick="backup()">Download backup</button><button class="s" onclick="$('#fr').click()">Restore backup</button><input type="file" id="fr" hidden accept=".json" onchange="restore(this)">`:''}</div>`;
 }
 function backup(){if(!can('users'))return;dl(new Blob([JSON.stringify({v:1,d:new Date().toISOString(),sites:D.sites,links:D.links,tags:D.tags,trash:TR,log:LG})],{type:'application/json'}),'mfc-backup-'+new Date().toISOString().slice(0,10)+'.json')}
 async function restore(inp){
@@ -424,7 +434,7 @@ async function restore(inp){
  try{
   const j=JSON.parse(await f.text());if(!Array.isArray(j.sites)||!Array.isArray(j.links))throw 0;
   if(!confirm(tr('Replace all current data with this backup?')))return;
-  snap();D={sites:j.sites,links:j.links,tags:Array.isArray(j.tags)?j.tags:[]};if(Array.isArray(j.trash)){TR=j.trash;saveT()}save();if(Array.isArray(j.log))LG=j.log;logA('Restored','data','');render();
+  D={sites:j.sites,links:j.links,tags:Array.isArray(j.tags)?j.tags:[]};if(Array.isArray(j.trash)){TR=j.trash;saveT()}save();if(Array.isArray(j.log))LG=j.log;logA('Restored','data','');render();
  }catch(e){alert(tr('This is not a valid backup file.'))}
 }
 function prn(){
@@ -446,7 +456,7 @@ async function imp(k,inp){
  try{
   const wb=XLSX.read(await file.arrayBuffer()),
   rows=XLSX.utils.sheet_to_json(wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]],{defval:''}),
-  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));snap();let a=0,u=0,s=0;
+  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;
   rows.forEach(row=>{
    const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
    if(!r.id){s++;return}
@@ -558,7 +568,7 @@ function ic(k,i,c,v){
  let why='';
  if(cd&&c==cd[0]&&v==cd[1])why=(prompt(tr(cd[3]))||'').trim()||NR;
  if(cd&&c==cd[2]&&!v)v=NR;
- snap();r._u=tdy();r[c]=v;if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?why:'';
+ r._u=tdy();r[c]=v;if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?why:'';
  logA('Edited',k,r.id);save();render();
 }
 $('#main').addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(td&&can('edit')&&!td.querySelector('input,select'))ied(td)});
@@ -603,20 +613,18 @@ function exPrint(d){
  $('#po').innerHTML=`<b>MFC TRACKER</b> ${new Date().toLocaleDateString()} <span>Created by Hussein ALHALBOOSI</span><h3>${esc(d.t)}</h3><table><tr>${d.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${d.r.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
  document.body.classList.add('pp');setTimeout(()=>window.print(),150);
 }
-/* ===== bulk, undo, trash, colors, freeze, alerts ===== */
+/* ===== bulk, trash, colors, freeze, alerts ===== */
 const VC={Accepted:'g',Done:'g','Done and uploaded':'g',Pending:'y','Done not uploaded':'y'},tdy=()=>new Date().toISOString().slice(0,10);
 let TR=[],TS=new Set();
 let FZ;try{FZ=JSON.parse(localStorage.getItem('mfc_fz'))}catch(e){}FZ=FZ||{};['sites','links','tags'].forEach(k=>FZ[k]=FZ[k]||[]);
-let SEL={sites:new Set(),links:new Set(),tags:new Set()},BK='',UN=[],ALS=[];
-Object.assign(AR,{'Trash':'السلة','Undo':'تراجع','Restore':'استرجاع','Delete forever':'حذف نهائي','Deleted on':'تاريخ الحذف','Days left':'الأيام المتبقية','Trash is empty.':'السلة فارغة.','Records in the trash are deleted automatically after 10 days.':'السجلات بالسلة تنحذف تلقائياً بعد 10 أيام.','Edit selected':'تعديل المحدد','Delete selected':'حذف المحدد','Clear selection':'إلغاء التحديد','selected':'محدد','Apply':'تطبيق','Field':'الحقل','Value':'القيمة','Alerts':'التنبيهات','View':'عرض','No alerts. Everything looks good.':'ما كو تنبيهات. كل شي تمام.','Freeze column':'تثبيت العمود','Undone':'تم التراجع','A record with this ID already exists.':'يوجد سجل بنفس الرقم.'});
+let SEL={sites:new Set(),links:new Set(),tags:new Set()},BK='',ALS=[];
+Object.assign(AR,{'Trash':'السلة','Restore':'استرجاع','Delete forever':'حذف نهائي','Deleted on':'تاريخ الحذف','Days left':'الأيام المتبقية','Trash is empty.':'السلة فارغة.','Records in the trash are deleted automatically after 10 days.':'السجلات بالسلة تنحذف تلقائياً بعد 10 أيام.','Edit selected':'تعديل المحدد','Delete selected':'حذف المحدد','Clear selection':'إلغاء التحديد','selected':'محدد','Apply':'تطبيق','Field':'الحقل','Value':'القيمة','Alerts':'التنبيهات','View':'عرض','No alerts. Everything looks good.':'ما كو تنبيهات. كل شي تمام.','Freeze column':'تثبيت العمود','A record with this ID already exists.':'يوجد سجل بنفس الرقم.'});
 const saveT=()=>{};
 function purge(){TR=TR.filter(x=>{const ok=Date.now()-new Date(x.d)<10*864e5;if(!ok&&x.uid)TS.delete(x.uid);return ok})}
 const left=x=>Math.max(0,Math.ceil(10-(Date.now()-new Date(x.d))/864e5));
-function snap(){UN.push(JSON.stringify({D,t:TR}));if(UN.length>25)UN.shift()}
-function undo(){if(!UN.length||!can('edit'))return;const x=JSON.parse(UN.pop());D=x.D;TR=x.t;save();saveT();render();toast('Undone')}
 function openM(){if(!$('#m').open)$('#m').showModal()}
 function toTrash(k,ix){
- if(!ix.length)return;snap();
+ if(!ix.length)return;
  [...ix].sort((a,b)=>b-a).forEach(i=>{const r=D[k].splice(i,1)[0];TR.unshift({k,r,d:new Date().toISOString()});logA('Deleted',k,r.id)});
  save();saveT();SEL[k].clear();render();toast(lang=='ar'?ix.length+' انتقلت للسلة':ix.length+' moved to Trash');
 }
@@ -638,7 +646,7 @@ function bulkOpen(k){
 }
 function bfc(){const f=T[BK].f.find(x=>x[0]==$('#bf').value);$('#bv').innerHTML='<label>Value</label>'+ctl(f,'','bval')}
 function bulkApply(){
- const k=BK,c=$('#bf').value,v=$('#bval').value.trim(),cd=T[k].cd;snap();
+ const k=BK,c=$('#bf').value,v=$('#bval').value.trim(),cd=T[k].cd;
  D[k].forEach(r=>{if(SEL[k].has(r.id)){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?NR:''}});
  logA('Edited',k,'x'+SEL[k].size);save();$('#m').close();render();
 }
@@ -655,7 +663,7 @@ async function restoreT(i){
  const {error}=await SB.rpc('restore_trash',{t:x.uid});if(error)return alert(error.message);
  logA('Restored',x.k,x.r.id);await loadAll();render();
 }
-function foreverT(i){if(!can('del')||!confirm(tr('Delete forever')+'?'))return;snap();TR.splice(i,1);saveT();render()}
+function foreverT(i){if(!can('del')||!confirm(tr('Delete forever')+'?'))return;TR.splice(i,1);saveT();render()}
 function trashView(){
  purge();
  return`<p class="mu" style="margin:0 0 10px">Records in the trash are deleted automatically after 10 days.</p>`+(TR.length?`<div class="w"><table><tr><th>Type</th><th>ID</th><th>Deleted on</th><th>Days left</th><th class="ac"></th></tr>${TR.map((x,i)=>`<tr><td>${KN[x.k]}</td><td>${esc(x.r.id)}</td><td>${esc(x.d.slice(0,10))}</td><td>${left(x)}</td><td class="ac">${can('edit')?`<button title="Restore" onclick="restoreT(${i})">♻️</button>`:''}${can('del')?`<button title="Delete forever" onclick="foreverT(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">Trash is empty.</div>');
@@ -686,7 +694,6 @@ function showAl(n){
  $('#m').innerHTML=`<h3 style="margin:0 0 10px">${esc(x.t)}</h3><div class="w" style="max-height:380px"><table><tr><th>Type</th><th>ID</th><th class="ac"></th></tr>${x.it.slice(0,200).map(([k,i])=>`<tr><td>${KN[k]}</td><td>${esc(D[k][i].id)}</td><td class="ac">${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}</td></tr>`).join('')}</table></div><div style="text-align:end;margin-top:10px"><button class="s" onclick="$('#m').close()">Cancel</button></div>`;
  openM();
 }
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key=='z'&&me&&can('edit')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
 purge();
 let LB=null;
 Object.assign(AR,{'Press and hold the image (or right-click) to copy or save it.':'اضغط مطولاً على الصورة (أو كليك يمين) لنسخها أو حفظها.','The map background is blocked in this view. Open the site from its GitHub link in your browser.':'خلفية الخريطة محجوبة بهذا العرض. افتح الموقع من رابط GitHub بالمتصفح.','Switched to another map style because the first one did not load.':'تحولت لنمط خريطة ثاني لأن الأول ما تحمّل.','Street':'شوارع','Satellite':'قمر صناعي','Could not capture the map. Try again.':'ما كدرت ألتقط الخريطة. جرب مرة ثانية.'});
@@ -702,6 +709,104 @@ async function shot(copy){
   const c=await html2canvas($('#map'),{useCORS:true,ignoreElements:n=>n.classList&&(n.classList.contains('leaflet-control-zoom')||n.classList.contains('leaflet-control-layers'))});
   imgOut(await new Promise(r=>c.toBlob(r,'image/png')),'map',copy);
  }catch(e){alert(tr('Could not capture the map. Try again.'))}
+}
+/* ===== files, access, weekly report ===== */
+const okp=k=>!!me&&(me.role=='admin'||(me.pages||[]).includes(k));
+Object.assign(AR,{'Weekly report':'التقرير الأسبوعي','Period':'الفترة','Last 7 days':'آخر 7 أيام','Last 14 days':'آخر 14 يوم','Last 30 days':'آخر 30 يوم','Photo report file':'ملف تقرير الصور','No files yet.':'ما كو ملفات بعد.','Upload':'رفع','PDF, PowerPoint or Excel, up to 50 MB each.':'PDF أو PowerPoint أو Excel، حتى 50 ميغا لكل ملف.','Uploading...':'جاري الرفع...','Uploaded':'تم الرفع','Close':'إغلاق','Pages':'الصفحات','Access':'الصلاحيات','All governorates':'كل المحافظات','Governorates (none selected = all)':'المحافظات (بدون تحديد = الكل)','Permissions':'الصلاحيات','Download':'تنزيل','Print / PDF':'طباعة / PDF'});
+function fbtn(k,i,r){return`<button class="s fb" onclick="event.stopPropagation();filesOpen('${k}',${i})">📎 ${(r.files||[]).length||(can('edit')?'+':'—')}</button>`}
+function filesOpen(k,i){
+ const r=D[k][i],fl=r.files||[];
+ $('#m').innerHTML=`<h3 style="margin:0 0 8px">${esc(r.id)} - Photo report file</h3>
+ ${fl.length?`<div class="w"><table>${fl.map((f,j)=>`<tr><td>${esc(f.name)}</td><td>${(f.size/1048576).toFixed(1)} MB</td><td>${esc((f.at||'').slice(0,10))}</td><td>${esc(f.by||'')}</td><td class="ac"><button title="Download" onclick="fDl('${k}',${i},${j})">⬇️</button>${can('edit')?`<button title="Delete" onclick="fDel('${k}',${i},${j})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">No files yet.</div>'}
+ ${can('edit')?`<div style="margin-top:10px"><input type="file" id="fup" accept=".pdf,.ppt,.pptx,.xls,.xlsx,.csv" multiple><p class="mu" style="font-size:12px">PDF, PowerPoint or Excel, up to 50 MB each.</p><button class="p" onclick="fUp('${k}',${i})">Upload</button></div>`:''}
+ <div style="text-align:end;margin-top:10px"><button class="s" onclick="$('#m').close()">Close</button></div>`;
+ openM();
+}
+async function fUp(k,i){
+ const r=D[k][i],list=[...$('#fup').files];if(!list.length||!can('edit'))return;
+ const dir=String(r.id).replace(/[^A-Za-z0-9_-]/g,'_');let ok=0;toast('Uploading...');
+ for(const f of list){
+  if(f.size>52428800){alert(f.name+': max 50 MB');continue}
+  const path=dir+'/'+Date.now()+'-'+f.name.replace(/[^A-Za-z0-9._-]/g,'_');
+  const {error}=await SB.storage.from('reports').upload(path,f,{contentType:f.type||'application/octet-stream'});
+  if(error){alert(f.name+': '+error.message);continue}
+  (r.files=r.files||[]).push({name:f.name,path,size:f.size,at:new Date().toISOString(),by:me.name});ok++;
+ }
+ if(ok){r._u=tdy();logA('Edited',k,r.id);save();toast('Uploaded')}
+ filesOpen(k,i);tbl(k);
+}
+async function fDl(k,i,j){
+ const f=D[k][i].files[j],{data,error}=await SB.storage.from('reports').createSignedUrl(f.path,120,{download:f.name});
+ if(error)return alert(error.message);
+ const a=document.createElement('a');a.href=data.signedUrl;a.click();
+}
+async function fDel(k,i,j){
+ if(!can('edit')||!confirm(tr('Delete')+'?'))return;
+ const r=D[k][i],{error}=await SB.storage.from('reports').remove([r.files[j].path]);if(error)return alert(error.message);
+ r.files.splice(j,1);r._u=tdy();logA('Edited',k,r.id);save();filesOpen(k,i);tbl(k);
+}
+const PN={sites:'Sites',links:'Microwave',tags:'TAGs'};
+function accTxt(x){return(x.role=='admin'?tr('All'):x.pages.map(k=>tr(PN[k])).join(', ')||'—')+' · '+(x.role=='admin'||!x.govs.length?tr('All governorates'):x.govs.map(tr).join(', '))}
+function openAcc(i){
+ const x=U[i];
+ $('#m').innerHTML=`<h3 style="margin:0 0 10px">${esc(x.name)}</h3><label>Pages</label><div class="chk">${Object.entries(PN).map(([k,l])=>`<label><input type="checkbox" class="ap" value="${k}" ${x.pages.includes(k)?'checked':''}> ${l}</label>`).join('')}</div>
+ <label style="margin-top:12px">Governorates (none selected = all)</label><div class="chk">${IQ.map(g=>`<label><input type="checkbox" class="ag" value="${g}" ${x.govs.includes(g)?'checked':''}> ${g}</label>`).join('')}</div>
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="svAcc(${i})">Save</button></div>`;
+ openM();
+}
+async function svAcc(i){
+ if(!can('users'))return;
+ const pages=[...document.querySelectorAll('.ap:checked')].map(e=>e.value),govs=[...document.querySelectorAll('.ag:checked')].map(e=>e.value);
+ const {error}=await SB.from('profiles').update({pages,govs}).eq('id',U[i].id);
+ if(error)return alert(error.message);
+ $('#m').close();logA('Edited','users',U[i].u);await loadUsers();render();
+}
+Object.assign(AR,{'Report':'تقرير','All time (whole project)':'كل الفترة (المشروع كامل)','This month':'هذا الشهر','Custom range':'فترة مخصصة'});
+function wkOpen(){
+ $('#m').innerHTML=`<h3 style="margin:0">Report</h3><div class="fg"><div><label>Period</label><select id="wd"><option value="all">All time (whole project)</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option><option value="month">This month</option><option value="custom">Custom range</option></select></div>
+ <div><label>Governorate</label><select id="wg"><option value="">All governorates</option>${IQ.map(g=>`<option>${g}</option>`).join('')}</select></div>
+ <div><label>From</label><input type="date" id="wf"></div><div><label>To</label><input type="date" id="wt"></div></div>
+ <p class="mu" style="font-size:12px;margin:0 0 6px">The totals show the current state. The period only affects the Added / Updated lists (Custom range uses From and To).</p>
+ <div class="exg"><button class="s" onclick="wkOut('xlsx')"><span>📗</span> Excel (.xlsx)</button><button class="s" onclick="wkOut('print')"><span>🖨️</span> Print / PDF</button></div><div style="text-align:end"><button class="s" onclick="$('#m').close()">Close</button></div>`;
+ openM();
+}
+function wkOpts(){
+ const p=$('#wd').value,t=tdy();let from='',to='';
+ if(p=='custom'){from=$('#wf').value;to=$('#wt').value}
+ else if(p=='month')from=t.slice(0,8)+'01';
+ else if(p!='all')from=new Date(Date.now()-(+p)*864e5).toISOString().slice(0,10);
+ return{from,to,gov:$('#wg').value,label:from||to?(from||'...')+' to '+(to||t):'All time'};
+}
+function wkData(o){
+ const gf=g=>!o.gov||g===o.gov,S=D.sites.filter(x=>gf(x.gov)),L=D.links.filter(x=>gf(x.city)),G=D.tags.filter(x=>gf(x.gov)),
+ all=[...S.map(x=>({...x,t:'Site',g:x.gov})),...L.map(x=>({...x,t:'Link',g:x.city})),...G.map(x=>({...x,t:'TAG',g:x.gov}))],
+ per=!!(o.from||o.to),inR=s=>(!o.from||(s||'')>=o.from)&&(!o.to||(s||'')<=o.to),
+ n=(a,f)=>a.filter(f).length,gv=x=>x||'-',dd=s=>s?(Date.now()-new Date(s))/864e5:0,
+ sum=[['Period',o.label],['Governorate',o.gov||'All'],['Sites',S.length],['Microwave links',L.length],['TAGs',G.length],
+ ['ATP accepted - sites',n(S,x=>x.status=='Accepted')],['ATP pending - sites',n(S,x=>x.status=='Pending')],['ATP accepted - links',n(L,x=>x.status=='Accepted')],['ATP pending - links',n(L,x=>x.status=='Pending')],
+ ['NDPD done - sites',n(S,x=>x.ndpd=='Done')],['NDPD pending - sites',n(S,x=>x.ndpd=='Pending')],['NDPD done - links',n(L,x=>x.ndpd=='Done')],['NDPD pending - links',n(L,x=>x.ndpd=='Pending')],
+ ['Photo report uploaded',n(S,x=>x.photo=='Done and uploaded')],['Photo report not uploaded',n(S,x=>x.photo=='Done not uploaded')],['Photo report pending',n(S,x=>x.photo=='Pending')],
+ ['TAGs done',n(G,x=>x.status=='Done')],['TAGs pending',n(G,x=>x.status=='Pending')]];
+ if(per)sum.push(['Added in period',n(all,x=>x._c&&inR(x._c))],['Updated in period',n(all,x=>x._u&&inR(x._u))]);
+ const byg=[...new Set(all.map(x=>gv(x.g)))].sort().map(g=>{const s=S.filter(x=>gv(x.gov)==g),l=L.filter(x=>gv(x.city)==g),t=G.filter(x=>gv(x.gov)==g);
+  return[g,s.length,n(s,x=>x.status=='Accepted'),n(s,x=>x.status=='Pending'),n(s,x=>x.ndpd=='Done'),n(s,x=>x.photo=='Done and uploaded'),n(s,x=>x.photo=='Done not uploaded'),l.length,n(l,x=>x.status=='Accepted'),t.length,n(t,x=>x.status=='Pending')]}),
+ fol=[];
+ S.forEach(x=>{if(x.photo=='Done not uploaded')fol.push(['Photo not uploaded','Site',x.id,gv(x.gov),x.team||'',x.snag||''])});
+ [...S.map(x=>['Site',x]),...L.map(x=>['Link',x])].forEach(([t,x])=>{if(x.status=='Pending'&&x.idate&&dd(x.idate)>14)fol.push(['ATP pending 14+ days after installation',t,x.id,gv(t=='Site'?x.gov:x.city),x.team||x.sub||'',x.idate])});
+ G.forEach(x=>{if(x.status=='Pending')fol.push(['TAG pending','TAG',x.id,gv(x.gov),x.sub||'',x.reason||''])});
+ const sh=[['Summary',['Item','Value'],sum],['By governorate',['Governorate','Sites','Sites ATP accepted','Sites ATP pending','Sites NDPD done','Photo uploaded','Photo not uploaded','Links','Links ATP accepted','TAGs','TAGs pending'],byg],['Follow-up',['Issue','Type','ID','Governorate','Team','Details'],fol]];
+ if(per)sh.push(['This period',['Type','ID','Governorate','Change','Date'],all.filter(x=>x._c&&inR(x._c)||x._u&&inR(x._u)).map(x=>[x.t,x.id,gv(x.g),x._c&&inR(x._c)?'Added':'Updated',x._u||x._c||'']).sort((a,b)=>a[4]<b[4]?1:-1)]);
+ return{label:o.label,gov:o.gov,sheets:sh};
+}
+function wkOut(kind){
+ if(!can('export'))return;const d=wkData(wkOpts());$('#m').close();
+ if(kind=='xlsx'){
+  if(typeof XLSX=='undefined')return alert(tr('Excel library did not load. Check the internet connection.'));
+  const wb=XLSX.utils.book_new();d.sheets.forEach(([n,h,r])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h,...r]),n));XLSX.writeFile(wb,'report-'+tdy()+'.xlsx');
+ }else{
+  $('#po').innerHTML=`<b>MFC TRACKER</b> Report - ${esc(d.label)}${d.gov?' - '+esc(d.gov):''} <span>Created by Hussein ALHALBOOSI</span>${d.sheets.map(([n,h,r])=>`<h3>${n}</h3><table><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${r.length?r.map(a=>`<tr>${a.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="'+h.length+'">-</td></tr>'}</table>`).join('')}`;
+  document.body.classList.add('pp');setTimeout(()=>window.print(),150);
+ }
 }
 $('#lg').addEventListener('keydown',e=>{if(e.key=='Enter')doLogin()});
 document.documentElement.lang=lang;if(lang=='ar')document.documentElement.dir='rtl';
