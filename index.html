@@ -14,6 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
@@ -124,11 +125,16 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 }
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.chk label{display:flex;align-items:center;gap:8px;margin:0;color:var(--tx);font-size:14px}.chk input{width:auto}
 .fb{padding:3px 10px;font-size:13px}#po h3{margin:16px 0 6px}
+#vw{position:fixed;inset:0;z-index:2500;background:var(--bg);display:none;flex-direction:column}#vw.on{display:flex}
+#vw .vh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(135deg,var(--hd),var(--hd2));color:#fff}#vw .vh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vw .vb{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}#vw .vb.nf{padding:0;overflow:hidden}#vw iframe{border:0;width:100%;height:100%;background:#fff}
+#vw canvas{display:block;margin:0 auto 10px;box-shadow:var(--sh);background:#fff;max-width:100%}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
 <dialog id="m"></dialog>
 <div id="po"></div>
+<div id="vw"></div>
 <div id="lg"></div>
 <script>
 const ST=['Accepted','Pending'],
@@ -717,7 +723,7 @@ function fbtn(k,i,r){return`<button class="s fb" onclick="event.stopPropagation(
 function filesOpen(k,i){
  const r=D[k][i],fl=r.files||[];
  $('#m').innerHTML=`<h3 style="margin:0 0 8px">${esc(r.id)} - Photo report file</h3>
- ${fl.length?`<div class="w"><table>${fl.map((f,j)=>`<tr><td>${esc(f.name)}</td><td>${(f.size/1048576).toFixed(1)} MB</td><td>${esc((f.at||'').slice(0,10))}</td><td>${esc(f.by||'')}</td><td class="ac"><button title="Download" onclick="fDl('${k}',${i},${j})">⬇️</button>${can('edit')?`<button title="Delete" onclick="fDel('${k}',${i},${j})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">No files yet.</div>'}
+ ${fl.length?`<div class="w"><table>${fl.map((f,j)=>`<tr><td>${esc(f.name)}</td><td>${(f.size/1048576).toFixed(1)} MB</td><td>${esc((f.at||'').slice(0,10))}</td><td>${esc(f.by||'')}</td><td class="ac">${/\.(pdf|pptx?|xlsx?|docx?)$/i.test(f.name)?`<button title="View" onclick="fView('${k}',${i},${j})">👁️</button>`:''}<button title="Download" onclick="fDl('${k}',${i},${j})">⬇️</button>${can('edit')?`<button title="Delete" onclick="fDel('${k}',${i},${j})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">No files yet.</div>'}
  ${can('edit')?`<div style="margin-top:10px"><input type="file" id="fup" accept=".pdf,.ppt,.pptx,.xls,.xlsx,.csv" multiple><p class="mu" style="font-size:12px">PDF, PowerPoint or Excel, up to 50 MB each.</p><button class="p" onclick="fUp('${k}',${i})">Upload</button></div>`:''}
  <div style="text-align:end;margin-top:10px"><button class="s" onclick="$('#m').close()">Close</button></div>`;
  openM();
@@ -807,6 +813,37 @@ function wkOut(kind){
   $('#po').innerHTML=`<b>MFC TRACKER</b> Report - ${esc(d.label)}${d.gov?' - '+esc(d.gov):''} <span>Created by Hussein ALHALBOOSI</span>${d.sheets.map(([n,h,r])=>`<h3>${n}</h3><table><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${r.length?r.map(a=>`<tr>${a.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="'+h.length+'">-</td></tr>'}</table>`).join('')}`;
   document.body.classList.add('pp');setTimeout(()=>window.print(),150);
  }
+}
+/* ===== in-site file viewer ===== */
+Object.assign(AR,{'Other viewer':'عارض آخر','Could not open this file. Use Download.':'ما كدرت أفتح الملف. استعمل التنزيل.'});
+let VU=null;
+const OFX=['ppt','pptx','xls','xlsx','doc','docx'];
+async function fView(k,i,j){
+ const f=D[k][i].files[j],ext=(f.name.split('.').pop()||'').toLowerCase();
+ const {data,error}=await SB.storage.from('reports').createSignedUrl(f.path,900);
+ if(error)return alert(error.message);
+ VU={k,i,j,u:data.signedUrl,alt:false};
+ const office=OFX.includes(ext);$('#m').close();
+ $('#vw').className='on';
+ $('#vw').innerHTML=`<div class="vh"><b>${esc(f.name)}</b>${office?'<button class="hb" onclick="vAlt()">Other viewer</button>':''}<button class="hb" onclick="fDl(VU.k,VU.i,VU.j)">Download</button><button class="hb out" onclick="closeVw()">Close</button></div>
+ <div class="vb ${office?'nf':''}" id="vb">${office?`<iframe id="vf" src="${vUrl(false)}"></iframe>`:'<div class="em">Loading...</div>'}</div>`;
+ if(!office)await renderPdf(VU.u);
+}
+const vUrl=g=>g?'https://docs.google.com/gview?embedded=1&url='+encodeURIComponent(VU.u):'https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(VU.u);
+function vAlt(){VU.alt=!VU.alt;$('#vf').src=vUrl(VU.alt)}
+function closeVw(){const v=VU;$('#vw').className='';$('#vw').innerHTML='';VU=null;if(v)filesOpen(v.k,v.i)}
+async function renderPdf(u){
+ const b=$('#vb');
+ if(!window.pdfjsLib){b.className='vb nf';b.innerHTML=`<iframe id="vf" src="${u}"></iframe>`;return}
+ try{
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({url:u}).promise,dpr=Math.min(2,window.devicePixelRatio||1);b.innerHTML='';
+  for(let n=1;n<=pdf.numPages&&$('#vw').className=='on';n++){
+   const pg=await pdf.getPage(n),w0=Math.max(280,b.clientWidth-16),sc=w0/pg.getViewport({scale:1}).width,vp=pg.getViewport({scale:sc*dpr}),c=document.createElement('canvas');
+   c.width=vp.width;c.height=vp.height;c.style.width=w0+'px';c.style.height=(vp.height/dpr)+'px';b.appendChild(c);
+   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  }
+ }catch(e){b.innerHTML='<div class="em">Could not open this file. Use Download.</div>'}
 }
 $('#lg').addEventListener('keydown',e=>{if(e.key=='Enter')doLogin()});
 document.documentElement.lang=lang;if(lang=='ar')document.documentElement.dir='rtl';
