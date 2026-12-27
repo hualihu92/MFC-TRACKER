@@ -130,6 +130,10 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 #vw .vb{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}#vw .vb.nf{padding:0;overflow:hidden}#vw iframe{border:0;width:100%;height:100%;background:#fff}
 #vw canvas{display:block;margin:0 auto 10px;box-shadow:var(--sh);background:#fff;max-width:100%}
 .bar select.ps{flex:none;min-width:0;width:auto}
+.mkw{background:none;border:0}.mk{position:absolute;transform:translate(-50%,-50%);color:#fff;font:700 12px system-ui,sans-serif;padding:3px 9px;border-radius:12px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap;cursor:pointer}
+.leaflet-popup-content{color:#14202b;margin:12px 14px}.pph{font-weight:700;font-size:16px;margin-bottom:6px}
+table.pp{border-collapse:collapse;font-size:13px;width:100%}.pp th{position:static;background:none;text-align:start;color:#5d6b78;font-weight:600;padding:3px 12px 3px 0;white-space:nowrap;border:0;vertical-align:top}.pp td{padding:3px 0;max-width:none;white-space:normal;border:0;overflow:visible}
+td.ck,th.ck{position:sticky;inset-inline-start:0;z-index:2;background:var(--card)}th.ck{z-index:4;background:var(--bg)}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
@@ -144,7 +148,7 @@ const IQ=['Baghdad', 'Basra', 'Nineveh', 'Erbil', 'Sulaymaniyah', 'Duhok', 'Kirk
 COL.Accepted='#2e9e5b';COL['Done and uploaded']='#2e9e5b';COL['Done not uploaded']='#e07b00';
 const T={
  sites:{t:'Sites',f:[['id','Site ID'],['gov','Governorate',IQ],['lat','Latitude','n'],['lon','Longitude','n'],['scope','Main Scope',['FTK','TDD','MM','4th Sector']],['smp','SMP ID'],['ndpd','NDPD Status',['Done','Pending']],['idate','Installation Date','d'],['photo','Photo Report',['Done not uploaded','Done and uploaded','Pending']],['snag','PR snags','sn'],['status','ATP status','st'],['map','Show on Map','yn'],['team','Team'],['notes','Notes']]},
- links:{t:'Microwave',f:[['id','Link ID'],['smp','SMP ID'],['city','Governorate',IQ],['a','Site A'],['la','Lat A','n'],['oa','Long A','n'],['b','Site B'],['lb','Lat B','n'],['ob','Long B','n'],['sol','Solution'],['sub','Team'],['idate','Installation Date','d'],['status','ATP status','st'],['ndpd','NDPD Status',['Done','Pending']],['map','Show on Map','yn'],['notes','Notes']],
+ links:{t:'Microwave',f:[['id','Link ID'],['smp','SMP ID'],['city','Governorate',IQ],['a','Site A'],['la','Lat A','n'],['oa','Long A','n'],['b','Site B'],['lb','Lat B','n'],['ob','Long B','n'],['sol','Solution',['Upgrade','New Band']],['sub','Team'],['idate','Installation Date','d'],['status','ATP status','st'],['ndpd','NDPD Status',['Done','Pending']],['map','Show on Map','yn'],['notes','Notes']],
  show:['id','smp','city','a','la','oa','b','lb','ob','sol','sub','idate','status','ndpd','km','az','map','notes']}
 };
 T.sites.cd=['photo','Done not uploaded','snag','Please enter the reason (PR snags).'];
@@ -187,7 +191,7 @@ function tbl(k,rs){
  const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/(PS||1e9)));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
  const vis=printing?rows:rows.slice(pg*(PS||1e9),pg*(PS||1e9)+(PS||1e9));
  $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
- ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
+ ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(kid(r))?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
  <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${printing?'':`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center">${pgs>1?`<button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}',0)">Previous</button>`:''}<span class="mu">${pgs>1?tr('Page')+' '+(pg+1)+' / '+pgs+' ':''}(${tot})</span>${pgs>1?`<button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}',0)">Next</button>`:''}${psSel()}</div>`}`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
  frz(k);bulkBar(k);
@@ -213,8 +217,8 @@ function sv(){
  T[k].f.forEach(([n])=>r[n]=$('#f_'+n).value.trim());
  if(!r.id)return alert(tr('ID is required.'));
  const c=T[k].cd;if(c){if(r[c[0]]==c[1]&&!r[c[2]])r[c[2]]=NR;if(r[c[0]]!=c[1])r[c[2]]=''}
- if(D[k].some((x,j)=>x.id==r.id&&j!=i))return alert(tr('This ID already exists.'));
- r._u=tdy();if(i<0){r._c=tdy();D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
+ if(dupe(k,r,i))return alert(tr(DKM[k]||'This ID already exists.'));
+ r._u=tdy();if(i<0){r._c=tdy();mkKey(k,r);D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
  logA(i<0?'Added':'Edited',k,r.id);save();$('#m').close();render();
 }
 function pin(k,i){ft=D[k][i].id;fs='';q='';tab='map';render()}
@@ -241,17 +245,17 @@ function drawMap(){
  L.control.layers(BL).addTo(mp);mp.on('baselayerchange',e=>{cur=e.layer;try{localStorage.setItem('mfc_base',e.name)}catch(x){}});
  const ok=(...v)=>v.every(x=>x!==''&&x!=null&&!isNaN(parseFloat(x))),pts=[];let ns=0,nl=0,miss=0,last=null;
  const sel=x=>(!fs||x.status==fs)&&(ft?[x.id,x.name,x.smp,x.a,x.b].join(' ').toLowerCase().includes(ft.toLowerCase()):x.map!='No');
- const dot=(p,c,r)=>L.circleMarker(p,{radius:r,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(mp);
+ const lbl=(p,c,t)=>L.marker(p,{icon:L.divIcon({className:'mkw',html:`<span class="mk" style="background:${c}">${esc(t)}</span>`,iconSize:[0,0]}),riseOnHover:true}).addTo(mp);
  if(mt!='links')D.sites.filter(sel).forEach(s=>{
   if(!ok(s.lat,s.lon)){miss++;return}
   const p=[+s.lat,+s.lon];pts.push(p);ns++;
-  last=dot(p,COL[s.status]||'#7a8793',8).bindTooltip(esc(s.id)).bindPopup(`<b>${esc(s.id)}</b> ${esc(s.smp)}<br>${esc(s.gov)} ${esc(s.scope)} ${esc(s.team)}<br>${esc(s.status)}<br>${esc(s.notes)}`);
+  last=lbl(p,COL[s.status]||'#7a8793',s.id).bindPopup(popH('sites',s),{maxWidth:320});
  });
  if(mt!='sites')D.links.filter(sel).forEach(l=>{
   if(!ok(l.la,l.oa,l.lb,l.ob)){miss++;return}
-  const a=[+l.la,+l.oa],b=[+l.lb,+l.ob],c=calc(l),col=COL[l.status]||'#7a8793';pts.push(a,b);nl++;
-  last=L.polyline([a,b],{color:col,weight:3}).addTo(mp).bindTooltip(esc(l.id)).bindPopup(`<b>${esc(l.id)}</b><br>${esc(l.a)} ⇄ ${esc(l.b)}<br>${c.km} km, Az ${c.az}°<br>${esc(l.status)}`);
-  dot(a,col,5);dot(b,col,5);
+  const a=[+l.la,+l.oa],b=[+l.lb,+l.ob],col=COL[l.status]||'#7a8793',h=popH('links',l);pts.push(a,b);nl++;
+  L.polyline([a,b],{color:col,weight:3,opacity:.85}).addTo(mp).bindPopup(h,{maxWidth:320});
+  last=lbl([(a[0]+b[0])/2,(a[1]+b[1])/2],col,l.id).bindPopup(h,{maxWidth:320});
  });
  pts.length?mp.fitBounds(pts,{padding:[30,30],maxZoom:15}):mp.setView([33.3,44.4],6);
  if(ns+nl==1&&last)last.openPopup();
@@ -304,7 +308,7 @@ async function loadAll(){
  const rows=[];
  for(let f=0;;f+=1000){const {data,error}=await SB.from('records').select('kind,id,data,created_at').order('created_at').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
  const n={sites:[],links:[],tags:[]};SD=new Map();
- rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;r.id=x.id;n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:sj(r)})});
+ rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;if(r.id==null)r.id=x.id;if(x.id!==String(r.id))r._k=x.id;n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:sj(r)})});
  D=n;await loadTrash();
  if(can('edit')){const {data}=await SB.from('activity').select('*').order('at',{ascending:false}).limit(300);LG=(data||[]).map(x=>({t:x.at,u:x.username,a:x.action,k:x.kind,id:x.ref||''}))}
 }
@@ -312,12 +316,12 @@ async function sync(){
  if(!SB||!me)return;if(busy){again=true;return}busy=true;
  try{do{
   again=false;const cur=new Map(),up=[],del=[];
-  ['sites','links','tags'].forEach(k=>D[k].forEach(r=>cur.set(k+'|'+r.id,{k,r,s:sj(r)})));
+  ['sites','links','tags'].forEach(k=>D[k].forEach(r=>cur.set(k+'|'+kid(r),{k,r,s:sj(r)})));
   cur.forEach((v,ky)=>{const o=SD.get(ky);if(!o||o.s!=v.s)up.push([ky,v])});
   SD.forEach((v,ky)=>{if(!cur.has(ky))del.push([ky,v])});
   const nt=TR.filter(x=>!x.uid||!TS.has(x.uid)),dt=[...TS].filter(u=>!TR.some(x=>x.uid==u));
-  if(nt.length){const {error}=await SB.from('trash').insert(nt.map(x=>({kind:x.k,id:String(x.r.id),data:x.r,deleted_at:x.d})));if(error)throw error}
-  if(up.length){const {error}=await SB.from('records').upsert(up.map(([ky,v])=>({kind:v.k,id:String(v.r.id),data:v.r})),{onConflict:'kind,id'});if(error)throw error;up.forEach(([ky,v])=>SD.set(ky,{k:v.k,id:String(v.r.id),s:v.s}))}
+  if(nt.length){const {error}=await SB.from('trash').insert(nt.map(x=>({kind:x.k,id:kid(x.r),data:x.r,deleted_at:x.d})));if(error)throw error}
+  if(up.length){const {error}=await SB.from('records').upsert(up.map(([ky,v])=>({kind:v.k,id:kid(v.r),data:v.r})),{onConflict:'kind,id'});if(error)throw error;up.forEach(([ky,v])=>SD.set(ky,{k:v.k,id:kid(v.r),s:v.s}))}
   for(const [ky,v] of del){const {error}=await SB.from('records').delete().eq('kind',v.k).eq('id',v.id);if(error)throw error;SD.delete(ky)}
   for(const u of dt){const {error}=await SB.from('trash').delete().eq('uid',u);if(error)throw error;TS.delete(u)}
   if(nt.length)await loadTrash();
@@ -471,18 +475,19 @@ async function imp(k,inp){
  try{
   const wb=XLSX.read(await file.arrayBuffer()),
   rows=XLSX.utils.sheet_to_json(wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]],{defval:''}),
-  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;
+  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;const bad={};
   rows.forEach(row=>{
    const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
    if(!r.id){s++;return}
-   T[k].f.forEach(([n,l,t])=>{if(!r[n])return;if(Array.isArray(t))r[n]=t.find(o=>o.toLowerCase()==r[n].toLowerCase())||'';else if(t=='d'){if(/^\d+(\.\d+)?$/.test(r[n]))r[n]=new Date(Math.round((+r[n]-25569)*864e5)).toISOString().slice(0,10);else{const d=new Date(r[n]);if(!isNaN(d))r[n]=d.toISOString().slice(0,10)}}});
-   if(r.status===''||r.status==null)delete r.status;else if(r.status){r.status=ST.find(x=>x.toLowerCase()==r.status.toLowerCase())||'Pending'}
+   T[k].f.forEach(([n,l,t])=>{if(!r[n])return;if(Array.isArray(t)){const mm=t.find(o=>o.toLowerCase()==r[n].toLowerCase());if(mm)r[n]=mm;else{bad[n]=(bad[n]||0)+1;r[n]=n=='sol'?r[n]:''}}else if(t=='d'){if(/^\d+(\.\d+)?$/.test(r[n]))r[n]=new Date(Math.round((+r[n]-25569)*864e5)).toISOString().slice(0,10);else{const d=new Date(r[n]);if(!isNaN(d))r[n]=d.toISOString().slice(0,10)}}});
+   if(r.status===''||r.status==null)delete r.status;else if(r.status&&k!='tags'){const sy=SYN[r.status.toLowerCase()];if(sy)r.status=sy;else{bad.status=(bad.status||0)+1;r.status='Pending'}}
    if(r.map==='')delete r.map;else if(r.map)r.map=/^(no|n|0|false|لا)$/i.test(r.map)?'No':'Yes';
-   const i=D[k].findIndex(x=>x.id==r.id);
-   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{D[k].push({status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy()});a++}
+   const i=D[k].findIndex(x=>String(x.id)==String(r.id)&&(!DK[k]||(x[DK[k]]||'').toLowerCase()==(r[DK[k]]||'').toLowerCase()));
+   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{const o={status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy()};mkKey(k,o);D[k].push(o);a++}
   });
+  const wr=Object.entries(bad).map(([n,c])=>((T[k].f.find(x=>x[0]==n)||[0,n])[1])+': '+c).join(', ');
   save();logA('Imported',k,'+'+a+' ~'+u);render();
-  alert(lang=='ar'?`تمت الإضافة: ${a}، التحديث: ${u}، التخطي: ${s}`:`Added ${a}, updated ${u}, skipped ${s}.`);
+  alert((lang=='ar'?`تمت الإضافة: ${a}، التحديث: ${u}، التخطي: ${s}`:`Added ${a}, updated ${u}, skipped ${s}.`)+(wr?'\n\n'+(lang=='ar'?'قيم غير معروفة (انحطت Pending أو فاضية): ':'Unrecognized values (set to Pending or left empty): ')+wr:''));
  }catch(e){alert(tr('Could not read this file. Use the template.'))}
 }
 /* ===== theme, icons, dashboard ===== */
@@ -505,8 +510,8 @@ Object.assign(AR,{'SMP ID':'SMP ID','Main Scope':'النطاق الرئيسي','
 Object.assign(AR,{'ATP status':'حالة ATP','Accepted':'مقبول','Link ID':'رقم الرابط','ATP accepted rate':'نسبة قبول ATP','ATP pending':'ATP معلّق','NDPD done':'NDPD مكتمل','Photos uploaded':'صور مرفوعة','Needs follow-up (Photo not uploaded)':'تحتاج متابعة (صور غير مرفوعة)'});
 Object.assign(AR,{'TAGs':'التاكات','Code':'الكود','Subcon':'المقاول','Pending reason':'سبب Pending','Why is it pending?':'ليش Pending؟','Please enter the reason (why Pending).':'اكتب سبب الـ Pending.','Add tag':'إضافة تاك','Edit tag':'تعديل التاك','+ Add tag':'+ إضافة تاك'});
 let DF={t:'all',s:'',r:'',m:'',f:'',e:''},CG={g:'status',c:'bar'},CH={};
-const GB={status:['ATP status',x=>x.status],reg:['Region',x=>x.reg],tm:['Team / Subcon',x=>x.tm],t:['Type',x=>x.t],mon:['Month',x=>(x._c||'').slice(0,7)],sol:['Solution',x=>x.sol],scope:['Main Scope',x=>x.scope],photo:['Photo Report',x=>x.photo],ndpd:['NDPD Status',x=>x.ndpd]};
-const recs=()=>[...D.sites.map(x=>({...x,t:'Sites',reg:x.gov,tm:x.team})),...D.links.map(x=>({...x,t:'Links',reg:x.city,tm:x.sub}))];
+const GB={status:['Status',x=>x.status],reg:['Region',x=>x.reg],tm:['Team / Subcon',x=>x.tm],t:['Type',x=>x.t],mon:['Month',x=>(x._c||'').slice(0,7)],sol:['Solution',x=>x.sol],scope:['Main Scope',x=>x.scope],photo:['Photo Report',x=>x.photo],ndpd:['NDPD Status',x=>x.ndpd]};
+const recs=()=>[...D.sites.map(x=>({...x,t:'Sites',reg:x.gov,tm:x.team})),...D.links.map(x=>({...x,t:'Links',reg:x.city,tm:x.sub})),...D.tags.map(x=>({...x,t:'Tags',reg:x.gov,tm:x.sub}))];
 const fr=()=>recs().filter(x=>(DF.t=='all'||x.t==DF.t)&&(!DF.s||x.status==DF.s)&&(!DF.r||x.reg==DF.r)&&(!DF.m||x.tm==DF.m)&&(!DF.sc||x.scope==DF.sc)&&(!DF.f||(x._c||'')>=DF.f)&&(!DF.e||(x._c||'')<=DF.e));
 const nm=x=>x.name||[x.a,x.b].filter(Boolean).join(' ⇄ ')||x.smp||'';
 function grp(rows,f){const o={};rows.forEach(x=>{const k=f(x)||'—';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])}
@@ -519,8 +524,8 @@ function dash(){
  const all=recs(),u=k=>[...new Set(all.map(x=>x[k]).filter(Boolean))].sort(),
  sel=(key,opts,lbl)=>`<div><label>${lbl}</label><select onchange="DF.${key}=this.value;dfill()"><option value="">All</option>${opts.map(o=>`<option ${DF[key]==o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
  return`${dbar()}<div class="c fl noprint"><div class="fg">
- <div><label>Type</label><select onchange="DF.t=this.value;dfill()">${[['all','All'],['Sites','Sites'],['Links','Links']].map(([v,l])=>`<option value="${v}" ${DF.t==v?'selected':''}>${l}</option>`).join('')}</select></div>
- ${sel('s',ST,'ATP status')}${sel('r',u('reg'),'Region')}${sel('sc',u('scope'),'Main Scope')}${sel('m',u('tm'),'Team / Subcon')}
+ <div><label>Type</label><select onchange="DF.t=this.value;dfill()">${[['all','All'],['Sites','Sites'],['Links','Links'],['Tags','TAGs']].map(([v,l])=>`<option value="${v}" ${DF.t==v?'selected':''}>${l}</option>`).join('')}</select></div>
+ ${sel('s',[...ST,'Done'],'Status')}${sel('r',u('reg'),'Region')}${sel('sc',u('scope'),'Main Scope')}${sel('m',u('tm'),'Team / Subcon')}
  <div><label>From</label><input type="date" value="${DF.f}" onchange="DF.f=this.value;dfill()"></div><div><label>To</label><input type="date" value="${DF.e}" onchange="DF.e=this.value;dfill()"></div></div>
  <div class="bar"><button class="s" onclick="DF={t:'all',s:'',r:'',m:'',f:'',e:''};render()">Reset filters</button>${can('export')?'<button class="s" onclick="exOpen(\'dash\')">Export</button>':''}</div></div><div id="dd"></div>`;
 }
@@ -529,11 +534,11 @@ function dfill(){
  if(typeof Chart=='undefined'){$('#dd').innerHTML='<div class="em c">'+tr('Charts library did not load. Check the internet connection.')+'</div>';return}
  const rows=fr(),n=rows.length;
  if(!n){$('#dd').innerHTML='<div class="em c">No data for these filters.</div>';return}
- const cnt=s=>rows.filter(x=>x.status==s).length,km=rows.filter(x=>x.t=='Links').reduce((a,x)=>a+(parseFloat(calc(x).km)||0),0),
+ const atp=rows.filter(x=>x.t!='Tags'),cnt=s=>atp.filter(x=>x.status==s).length,km=rows.filter(x=>x.t=='Links').reduce((a,x)=>a+(parseFloat(calc(x).km)||0),0),
  kp=(v,l,c)=>`<div class="k" style="border-top-color:${c}"><b>${v}</b><small>${l}</small></div>`,
  card=(id,t)=>`<div class="c"><div class="ch"><h3>${t}</h3><span><button class="s" title="Download PNG" onclick="cimg('${id}')">⬇</button><button class="s" title="Copy" onclick="cimg('${id}',1)">⧉</button></span></div><div class="cv"><canvas id="${id}"></canvas></div></div>`,
  opt=(v,l)=>`<option value="${v}" ${CG.c==v?'selected':''}>${l}</option>`;
- $('#dd').innerHTML=`<div class="kpis">${kp(n,'Total records',P[0])}${kp(Math.round(cnt('Accepted')/n*100)+'%','ATP accepted rate',COL.Accepted)}${kp(cnt('Pending'),'ATP pending',COL.Pending)}${kp(rows.filter(x=>x.ndpd=='Done').length,'NDPD done',P[4])}${kp(rows.filter(x=>x.photo=='Done and uploaded').length,'Photos uploaded',P[1])}${kp(km.toFixed(1),'Total distance (km)',P[5])}</div>
+ $('#dd').innerHTML=`<div class="kpis">${kp(n,'Total records',P[0])}${kp((atp.length?Math.round(cnt('Accepted')/atp.length*100):0)+'%','ATP accepted rate',COL.Accepted)}${kp(cnt('Pending'),'ATP pending',COL.Pending)}${kp(rows.filter(x=>x.ndpd=='Done').length,'NDPD done',P[4])}${kp(rows.filter(x=>x.photo=='Done and uploaded').length,'Photos uploaded',P[1])}${kp(rows.filter(x=>x.t=='Tags'&&x.status=='Done').length,'TAGs done',P[3])}${kp(km.toFixed(1),'Total distance (km)',P[5])}</div>
  <div class="grid">${card('c1','Status overview')}${card('c2','By region')}${card('c3','Team performance')}${card('c4','Monthly trend')}</div>
  <div class="c" style="margin-top:14px"><div class="ch"><h3>Custom report</h3><span class="rc"><select onchange="CG.g=this.value;dcus()">${Object.entries(GB).map(([k,v])=>`<option value="${k}" ${CG.g==k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <select onchange="CG.c=this.value;dcus()">${opt('bar','Bar')}${opt('doughnut','Doughnut')}${opt('line','Line')}</select>
@@ -544,7 +549,7 @@ function dfill(){
  const st=grp(rows,x=>x.status),rg=grp(rows,x=>x.reg).slice(0,12),tms=[...new Set(rows.map(x=>x.tm||'—'))],mo=grp(rows,x=>(x._c||'').slice(0,7)).sort((a,b)=>a[0]<b[0]?-1:1);
  mk('c1','doughnut',st.map(e=>tr(e[0])),[{data:st.map(e=>e[1]),backgroundColor:st.map(e=>COL[e[0]]||P[4]),borderWidth:0,hoverOffset:12}]);
  mk('c2','bar',rg.map(e=>e[0]),[{data:rg.map(e=>e[1]),backgroundColor:P[0],borderRadius:6}],{h:1});
- mk('c3','bar',tms,ST.map(s=>({label:tr(s),data:tms.map(t=>rows.filter(x=>(x.tm||'—')==t&&x.status==s).length),backgroundColor:COL[s],borderRadius:4})),{st:1});
+ mk('c3','bar',tms,[...ST,'Done'].map(s=>({label:tr(s),data:tms.map(t=>rows.filter(x=>(x.tm||'—')==t&&x.status==s).length),backgroundColor:COL[s],borderRadius:4})),{st:1});
  mk('c4','line',mo.map(e=>e[0]),[{data:mo.map(e=>e[1]),borderColor:P[0],backgroundColor:P[0]+'33',fill:true,tension:.35,pointRadius:4}]);
  dcus();
 }
@@ -579,7 +584,8 @@ function ied(td){
 function ic(k,i,c,v){
  const r=D[k][i],cd=T[k].cd;
  if((r[c]==null?'':r[c])==v)return tbl(k);
- if(c=='id'&&(!v||D[k].some((x,j)=>j!=i&&x.id==v))){alert(tr(v?'This ID already exists.':'ID is required.'));return tbl(k)}
+ if(c=='id'&&!v){alert(tr('ID is required.'));return tbl(k)}
+ if((c=='id'||c==DK[k])&&dupe(k,{...r,[c]:v},i)){alert(tr(DKM[k]||'This ID already exists.'));return tbl(k)}
  let why='';
  if(cd&&c==cd[0]&&v==cd[1])why=(prompt(tr(cd[3]))||'').trim()||NR;
  if(cd&&c==cd[2]&&!v)v=NR;
@@ -587,6 +593,26 @@ function ic(k,i,c,v){
  logA('Edited',k,r.id);save();render();
 }
 $('#main').addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(td&&can('edit')&&!td.querySelector('input,select'))ied(td)});
+/* ===== identity, duplicates, map popup ===== */
+const DK={sites:'scope',links:'sol',tags:null},
+DKM={sites:'This Site ID already exists with the same Main Scope.',links:'This Link ID already exists with the same Solution.'},
+SYN={done:'Accepted',accepted:'Accepted',accept:'Accepted',approved:'Accepted',ok:'Accepted',pending:'Pending',pinding:'Pending','in progress':'Pending',open:'Pending'};
+Object.assign(AR,{'This Site ID already exists with the same Main Scope.':'رقم الموقع موجود مسبقاً بنفس الـ Main Scope.','This Link ID already exists with the same Solution.':'رقم الرابط موجود مسبقاً بنفس الـ Solution.','Coordinates':'الإحداثيات','Coordinates A':'إحداثيات A','Coordinates B':'إحداثيات B','TAGs done':'TAGs مكتمل','Upgrade':'ترقية','New Band':'نطاق جديد'});
+const kid=r=>String(r._k!=null?r._k:r.id);
+function dupe(k,r,j){return D[k].some((x,n)=>n!=j&&String(x.id)==String(r.id)&&(!DK[k]||(x[DK[k]]||'').toLowerCase()==(r[DK[k]]||'').toLowerCase()))}
+function mkKey(k,r){if(D[k].some(x=>kid(x)==String(r.id)))r._k=String(r.id)+'~'+Math.random().toString(36).slice(2,6)}
+function popH(k,r){
+ const co={lat:['Coordinates','lat','lon'],la:['Coordinates A','la','oa'],lb:['Coordinates B','lb','ob']},skip=new Set(['id','lon','oa','ob','map']),
+ row=(a,b)=>b===''||b==null?'':`<tr><th>${esc(a)}</th><td>${b}</td></tr>`;
+ let h=`<div class="pph">${esc(r.id)}</div><table class="pp">`;
+ T[k].f.forEach(([n,l])=>{
+  if(skip.has(n))return;
+  if(co[n]){const c=co[n];h+=row(tr(c[0]),esc(r[c[1]])+', '+esc(r[c[2]]));return}
+  h+=row(tr(l),esc(r[n]));
+ });
+ if(k=='links'){const c=calc(r);h+=row(tr('Distance (km)'),esc(c.km))+row(tr('Azimuth'),c.az===''?'':esc(c.az)+'°')}
+ return h+'</table>';
+}
 /* ===== export ===== */
 const NR='Reason not specified';
 Object.assign(AR,{'Export':'تصدير','All records':'كل السجلات','Current view (filtered)':'العرض الحالي (المفلتر)','Print':'طباعة','Reason not specified':'لم يحدد السبب'});
@@ -643,14 +669,14 @@ function toTrash(k,ix){
  [...ix].sort((a,b)=>b-a).forEach(i=>{const r=D[k].splice(i,1)[0];TR.unshift({k,r,d:new Date().toISOString()});logA('Deleted',k,r.id)});
  save();saveT();SEL[k].clear();render();toast(lang=='ar'?ix.length+' انتقلت للسلة':ix.length+' moved to Trash');
 }
-function selR(k,i,on){const id=D[k][i].id;on?SEL[k].add(id):SEL[k].delete(id);bulkBar(k)}
-function selAll(k,on){vrows(k).forEach(([r])=>on?SEL[k].add(r.id):SEL[k].delete(r.id));tbl(k)}
+function selR(k,i,on){const id=kid(D[k][i]);on?SEL[k].add(id):SEL[k].delete(id);bulkBar(k)}
+function selAll(k,on){vrows(k).forEach(([r])=>on?SEL[k].add(kid(r)):SEL[k].delete(kid(r)));tbl(k)}
 function bulkBar(k){
  const el=$('#bk');if(!el)return;const n=SEL[k].size;
  el.innerHTML=n&&can('edit')?`<b>${n} ${tr('selected')}</b><button class="s" onclick="bulkOpen('${k}')">Edit selected</button>${can('del')?`<button class="s" onclick="bulkDel('${k}')">Delete selected</button>`:''}<button class="s" onclick="SEL.${k}.clear();tbl('${k}')">Clear selection</button>`:'';
 }
 function bulkDel(k){
- if(!can('del'))return;const ix=[];D[k].forEach((r,i)=>{if(SEL[k].has(r.id))ix.push(i)});
+ if(!can('del'))return;const ix=[];D[k].forEach((r,i)=>{if(SEL[k].has(kid(r)))ix.push(i)});
  if(ix.length&&confirm(tr('Delete')+' '+ix.length+'?'))toTrash(k,ix);
 }
 function bulkOpen(k){
@@ -662,19 +688,19 @@ function bulkOpen(k){
 function bfc(){const f=T[BK].f.find(x=>x[0]==$('#bf').value);$('#bv').innerHTML='<label>Value</label>'+ctl(f,'','bval')}
 function bulkApply(){
  const k=BK,c=$('#bf').value,v=$('#bval').value.trim(),cd=T[k].cd;
- D[k].forEach(r=>{if(SEL[k].has(r.id)){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?NR:''}});
+ D[k].forEach(r=>{if(SEL[k].has(kid(r))){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?NR:''}});
  logA('Edited',k,'x'+SEL[k].size);save();$('#m').close();render();
 }
 function pinCol(k,c){const a=FZ[k],i=a.indexOf(c);i<0?a.push(c):a.splice(i,1);try{localStorage.setItem('mfc_fz',JSON.stringify(FZ))}catch(e){}tbl(k)}
 function frz(k){
  const t=$('#tb table');if(!t||!FZ[k].length)return;
- const hs=[...t.rows[0].cells],sh=T[k].show;let off=0;
+ const hs=[...t.rows[0].cells],sh=T[k].show;let off=can('edit')&&hs[0]?hs[0].offsetWidth:0;
  sh.forEach((c,j)=>{if(!FZ[k].includes(c))return;const ix=j+(can('edit')?1:0);if(!hs[ix])return;const w=hs[ix].offsetWidth;
   [...t.rows].forEach(r=>{const x=r.cells[ix];if(x){x.classList.add('fz');x.style.insetInlineStart=off+'px'}});off+=w});
 }
 async function restoreT(i){
  if(!can('edit'))return;const x=TR[i];
- if(D[x.k].some(r=>r.id==x.r.id))return alert(tr('A record with this ID already exists.'));
+ if(D[x.k].some(r=>kid(r)==kid(x.r)))return alert(tr('A record with this ID already exists.'));
  const {error}=await SB.rpc('restore_trash',{t:x.uid});if(error)return alert(error.message);
  logA('Restored',x.k,x.r.id);await loadAll();render();
 }
@@ -684,7 +710,7 @@ async function restoreAll(){
  if(!can('edit')||!TR.length||!confirm(tr('Restore everything in the trash?')))return;
  let ok=0,skip=0;
  for(const x of [...TR]){
-  if(D[x.k].some(r=>r.id==x.r.id)){skip++;continue}
+  if(D[x.k].some(r=>kid(r)==kid(x.r))){skip++;continue}
   const {error}=await SB.rpc('restore_trash',{t:x.uid});
   if(error)skip++;else{ok++;logA('Restored',x.k,x.r.id)}
  }
@@ -758,7 +784,7 @@ function filesOpen(k,i){
 }
 async function fUp(k,i){
  const r=D[k][i],list=[...$('#fup').files];if(!list.length||!can('edit'))return;
- const dir=String(r.id).replace(/[^A-Za-z0-9_-]/g,'_');let ok=0;toast('Uploading...');
+ const dir=kid(r).replace(/[^A-Za-z0-9_-]/g,'_');let ok=0;toast('Uploading...');
  for(const f of list){
   if(f.size>52428800){alert(f.name+': max 50 MB');continue}
   const path=dir+'/'+Date.now()+'-'+f.name.replace(/[^A-Za-z0-9._-]/g,'_');
