@@ -134,6 +134,9 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 .leaflet-popup-content{color:#14202b;margin:12px 14px}.pph{font-weight:700;font-size:16px;margin-bottom:6px}
 table.pp{border-collapse:collapse;font-size:13px;width:100%}.pp th{position:static;background:none;text-align:start;color:#5d6b78;font-weight:600;padding:3px 12px 3px 0;white-space:nowrap;border:0;vertical-align:top}.pp td{padding:3px 0;max-width:none;white-space:normal;border:0;overflow:visible}
 td.ck,th.ck{position:sticky;inset-inline-start:0;z-index:2;background:var(--card)}th.ck{z-index:4;background:var(--bg)}
+.mlb{background:rgba(255,255,255,.94);color:#14202b;border:1px solid rgba(20,32,43,.25);border-radius:8px;padding:1px 6px;font:700 11px system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)}.mlb:before{display:none}
+.mk{font-size:10px;padding:1px 7px}
+@media(max-width:700px){#tb tr{max-height:68vh;overflow-y:auto;-webkit-overflow-scrolling:touch}#tb td.idc{position:sticky;top:0;z-index:2;background:var(--card)}}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
@@ -145,16 +148,16 @@ td.ck,th.ck{position:sticky;inset-inline-start:0;z-index:2;background:var(--card
 const ST=['Accepted','Pending'],
 COL={Pending:'#d98e04',Done:'#2e9e5b'};
 const IQ=['Baghdad', 'Basra', 'Nineveh', 'Erbil', 'Sulaymaniyah', 'Duhok', 'Kirkuk', 'Anbar', 'Diyala', 'Salah al-Din', 'Babil', 'Karbala', 'Najaf', 'Al-Qadisiyah', 'Al-Muthanna', 'Dhi Qar', 'Maysan', 'Wasit'];
-COL.Accepted='#2e9e5b';COL['Done and uploaded']='#2e9e5b';COL['Done not uploaded']='#e07b00';
+COL.Accepted='#2e9e5b';COL['Uploaded']='#2e9e5b';COL['Done not uploaded']='#e07b00';
 const T={
- sites:{t:'Sites',f:[['id','Site ID'],['gov','Governorate',IQ],['lat','Latitude','n'],['lon','Longitude','n'],['scope','Main Scope',['FTK','TDD','MM','4th Sector']],['smp','SMP ID'],['ndpd','NDPD Status',['Done','Pending']],['idate','Installation Date','d'],['photo','Photo Report',['Done not uploaded','Done and uploaded','Pending']],['snag','PR snags','sn'],['status','ATP status','st'],['map','Show on Map','yn'],['team','Team'],['notes','Notes']]},
- links:{t:'Microwave',f:[['id','Link ID'],['smp','SMP ID'],['city','Governorate',IQ],['a','Site A'],['la','Lat A','n'],['oa','Long A','n'],['b','Site B'],['lb','Lat B','n'],['ob','Long B','n'],['sol','Solution',['Upgrade','New Band']],['sub','Team'],['idate','Installation Date','d'],['status','ATP status','st'],['ndpd','NDPD Status',['Done','Pending']],['map','Show on Map','yn'],['notes','Notes']],
+ sites:{t:'Sites',f:[['id','Site ID'],['gov','Governorate',IQ],['lat','Latitude','n'],['lon','Longitude','n'],['scope','Main Scope',['FTK','TDD','MM','4th Sector']],['smp','SMP ID'],['ndpd','NDPD Status',['Done','Pending']],['idate','Installation Date','d'],['photo','Photo Report',['Done not uploaded','Uploaded','Pending']],['snag','PR snags','sn'],['status','ATP status','st'],['map','Show on Map','yn'],['team','Team'],['notes','Notes']]},
+ links:{t:'Microwave',f:[['id','Link ID'],['smp','SMP ID'],['city','Governorate',IQ],['a','Site A'],['la','Lat A','n'],['oa','Long A','n'],['b','Site B'],['lb','Lat B','n'],['ob','Long B','n'],['sol','Solution'],['sub','Team'],['idate','Installation Date','d'],['status','ATP status','st'],['ndpd','NDPD Status',['Done','Pending']],['map','Show on Map','yn'],['notes','Notes']],
  show:['id','smp','city','a','la','oa','b','lb','ob','sol','sub','idate','status','ndpd','km','az','map','notes']}
 };
-T.sites.cd=['photo','Done not uploaded','snag','Please enter the reason (PR snags).'];
-T.tags={t:'TAGs',f:[['id','Code'],['gov','Governorate',IQ],['sub','Subcon'],['aaob','AAOB tag'],['aaobsn','AAOB SN'],['amia','AMIA tag'],['aim','AMIA SN'],['status','Status',['Done','Pending']],['reason','Pending reason','sn']],cd:['status','Pending','reason','Please enter the reason (why Pending).'],show:['id','gov','sub','aaob','aaobsn','amia','aim','status','reason']};
+T.sites.cd=['photo',['Done not uploaded','Pending'],'snag','Please enter the reason (PR snags).'];
+T.tags={t:'TAGs',f:[['id','Code'],['gov','Governorate',IQ],['sub','Subcon'],['aaob','AAOB tag'],['aaobsn','AAOB SN'],['amia','AMIA tag'],['aim','AIM SN'],['status','Status',['Done','Pending']],['reason','Pending reason','sn']],cd:['status','Pending','reason','Please enter the reason (why Pending).'],show:['id','gov','sub','aaob','aaobsn','amia','aim','status','reason']};
 T.sites.show=['id','gov','lat','lon','scope','smp','ndpd','idate','photo','snag','files','status','map','team','notes'];
-let mp=null,mt='all',ft='';
+let mp=null,mt='all',ft='',sa=false;
 let D={sites:[],links:[],tags:[]};
 let tab='home',q='',fs='',ed=null;
 const $=s=>document.querySelector(s),
@@ -191,7 +194,7 @@ function tbl(k,rs){
  const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/(PS||1e9)));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
  const vis=printing?rows:rows.slice(pg*(PS||1e9),pg*(PS||1e9)+(PS||1e9));
  $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
- ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(kid(r))?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
+ ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(kid(r))?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${(['status','photo','ndpd'].includes(c)&&VC[r[c]]||'')+(c=='id'?' idc':'')}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
  <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${printing?'':`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center">${pgs>1?`<button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}',0)">Previous</button>`:''}<span class="mu">${pgs>1?tr('Page')+' '+(pg+1)+' / '+pgs+' ':''}(${tot})</span>${pgs>1?`<button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}',0)">Next</button>`:''}${psSel()}</div>`}`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
  frz(k);bulkBar(k);
@@ -199,24 +202,24 @@ function tbl(k,rs){
 }
 function openF(k,i){
  if(!can('edit'))return;
- ed=[k,i];const r=i<0?(k=='tags'?{}:{status:'Pending',map:'Yes',photo:'Pending',ndpd:'Pending'}):D[k][i];
+ ed=[k,i];const r=i<0?(k=='tags'?{}:{status:'Pending',map:'Yes',photo:'',ndpd:'Pending'}):D[k][i];
  $('#m').innerHTML=`<h3 style="margin:0">${i<0?'Add':'Edit'} ${NS[k]}</h3><div class="fg">
  ${T[k].f.map(([n,l,t])=>{
  const ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?['',...t]:null,v=r[n]==null?'':r[n];
  if(ops&&v&&!ops.includes(v))ops.push(v);
- return`<div id="w_${n}" ${T[k].cd&&n==T[k].cd[2]&&r[T[k].cd[0]]!=T[k].cd[1]?'style="display:none"':''}><label>${l}</label>${ops?`<select id="f_${n}" ${T[k].cd&&n==T[k].cd[0]?'onchange="pch()"':''}>${ops.map(o=>`<option ${v==o?'selected':''}>${o}</option>`).join('')}</select>`
+ return`<div id="w_${n}" ${T[k].cd&&n==T[k].cd[2]&&!cdOn(T[k].cd,r[T[k].cd[0]])?'style="display:none"':''}><label>${l}</label>${ops?`<select id="f_${n}" ${T[k].cd&&n==T[k].cd[0]?'onchange="pch()"':''}>${ops.map(o=>`<option ${v==o?'selected':''}>${o}</option>`).join('')}</select>`
  :t=='sn'?`<textarea id="f_${n}" rows="2" placeholder="${n=='snag'?'Why was it not uploaded?':'Why is it pending?'}">${esc(v)}</textarea>`
  :`<input id="f_${n}" ${t=='n'?'type="number" step="any"':t=='d'?'type="date"':''} value="${esc(v)}">`}</div>`}).join('')}</div>
  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="sv()">Save changes</button></div>`;
  openM();
 }
-function pch(){const c=T[ed[0]].cd,s=$('#f_'+c[0]).value==c[1];$('#w_'+c[2]).style.display=s?'':'none';if(s)$('#f_'+c[2]).focus()}
+function pch(){const c=T[ed[0]].cd,s=cdOn(c,$('#f_'+c[0]).value);$('#w_'+c[2]).style.display=s?'':'none';if(s)$('#f_'+c[2]).focus()}
 function sv(){
  if(!can('edit'))return;
  const [k,i]=ed,r={};
  T[k].f.forEach(([n])=>r[n]=$('#f_'+n).value.trim());
  if(!r.id)return alert(tr('ID is required.'));
- const c=T[k].cd;if(c){if(r[c[0]]==c[1]&&!r[c[2]])r[c[2]]=NR;if(r[c[0]]!=c[1])r[c[2]]=''}
+ const c=T[k].cd;if(c){if(cdOn(c,r[c[0]])&&!r[c[2]])r[c[2]]=NR;if(!cdOn(c,r[c[0]]))r[c[2]]=''}
  if(dupe(k,r,i))return alert(tr(DKM[k]||'This ID already exists.'));
  r._u=tdy();if(i<0){r._c=tdy();mkKey(k,r);D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
  logA(i<0?'Added':'Edited',k,r.id);save();$('#m').close();render();
@@ -228,7 +231,7 @@ function mapView(){
  <option value="all" ${mt=='all'?'selected':''}>Sites + Links</option><option value="sites" ${mt=='sites'?'selected':''}>Sites only</option><option value="links" ${mt=='links'?'selected':''}>Links only</option></select>
  <select onchange="fs=this.value;drawMap()"><option value="">All status</option>${ST.map(s=>`<option ${fs==s?'selected':''}>${s}</option>`).join('')}</select>
  <input id="ms" placeholder="Show one site or link only (ID or name)..." value="${esc(ft)}" oninput="ft=this.value;drawMap()">
- <button class="s" onclick="ft='';$('#ms').value='';drawMap()">Show all</button>
+ <button class="s" onclick="ft='';sa=true;$('#ms').value='';drawMap()">Show all</button>
  <button class="s" onclick="shot(1)">Copy as image</button><button class="s" onclick="shot(0)">Save PNG</button>
  <span class="mu" id="mc" style="align-self:center"></span></div><div id="map"></div>`;
 }
@@ -244,17 +247,19 @@ function drawMap(){
   else if(!okT&&badT==12&&$('#map')){const n=document.createElement('div');n.className='mapnote';n.textContent=tr('The map background is blocked in this view. Open the site from its GitHub link in your browser.');$('#map').appendChild(n)}})});
  L.control.layers(BL).addTo(mp);mp.on('baselayerchange',e=>{cur=e.layer;try{localStorage.setItem('mfc_base',e.name)}catch(x){}});
  const ok=(...v)=>v.every(x=>x!==''&&x!=null&&!isNaN(parseFloat(x))),pts=[];let ns=0,nl=0,miss=0,last=null;
- const sel=x=>(!fs||x.status==fs)&&(ft?[x.id,x.name,x.smp,x.a,x.b].join(' ').toLowerCase().includes(ft.toLowerCase()):x.map!='No');
- const lbl=(p,c,t)=>L.marker(p,{icon:L.divIcon({className:'mkw',html:`<span class="mk" style="background:${c}">${esc(t)}</span>`,iconSize:[0,0]}),riseOnHover:true}).addTo(mp);
+ const sel=x=>(!fs||x.status==fs)&&(ft?[x.id,x.name,x.smp,x.a,x.b].join(' ').toLowerCase().includes(ft.toLowerCase()):(sa||x.map!='No'));
+ const dot=(p,c,r)=>L.circleMarker(p,{radius:r,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(mp),
+ lbl=(p,c,t)=>L.marker(p,{icon:L.divIcon({className:'mkw',html:`<span class="mk" style="background:${c}">${esc(t)}</span>`,iconSize:[0,0]}),riseOnHover:true}).addTo(mp);
  if(mt!='links')D.sites.filter(sel).forEach(s=>{
   if(!ok(s.lat,s.lon)){miss++;return}
   const p=[+s.lat,+s.lon];pts.push(p);ns++;
-  last=lbl(p,COL[s.status]||'#7a8793',s.id).bindPopup(popH('sites',s),{maxWidth:320});
+  last=dot(p,COL[s.status]||'#7a8793',8).bindTooltip(esc(s.id),{permanent:true,direction:'top',offset:[0,-8],className:'mlb'}).bindPopup(popH('sites',s),{maxWidth:320});
  });
  if(mt!='sites')D.links.filter(sel).forEach(l=>{
   if(!ok(l.la,l.oa,l.lb,l.ob)){miss++;return}
   const a=[+l.la,+l.oa],b=[+l.lb,+l.ob],col=COL[l.status]||'#7a8793',h=popH('links',l);pts.push(a,b);nl++;
   L.polyline([a,b],{color:col,weight:3,opacity:.85}).addTo(mp).bindPopup(h,{maxWidth:320});
+  dot(a,col,5).bindPopup(h,{maxWidth:320});dot(b,col,5).bindPopup(h,{maxWidth:320});
   last=lbl([(a[0]+b[0])/2,(a[1]+b[1])/2],col,l.id).bindPopup(h,{maxWidth:320});
  });
  pts.length?mp.fitBounds(pts,{padding:[30,30],maxZoom:15}):mp.setView([33.3,44.4],6);
@@ -262,6 +267,7 @@ function drawMap(){
  $('#mc').textContent=lang=='ar'?ns+' موقع، '+nl+' رابط'+(miss?' - '+miss+' بدون إحداثيات':''):ns+' sites, '+nl+' links shown'+(miss?' - '+miss+' without coordinates':'');
 }
 function render(){
+ if(tab!='map')sa=false;
  const sy=window.scrollY,t0=$('#tb'),ts=t0?[t0.scrollTop,t0.scrollLeft]:null;
  head();
  if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return BOOT?($('#lg').className='on',$('#lg').innerHTML='<div class="c">Loading...</div>'):PEND?pendView():loginView()}
@@ -307,9 +313,9 @@ async function loadUsers(){const {data}=await SB.from('profiles').select('*').or
 async function loadAll(){
  const rows=[];
  for(let f=0;;f+=1000){const {data,error}=await SB.from('records').select('kind,id,data,created_at').order('created_at').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
- const n={sites:[],links:[],tags:[]};SD=new Map();
- rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;if(r.id==null)r.id=x.id;if(x.id!==String(r.id))r._k=x.id;n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:sj(r)})});
- D=n;await loadTrash();
+ const n={sites:[],links:[],tags:[]};SD=new Map();let mig=0;
+ rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;if(r.id==null)r.id=x.id;if(x.id!==String(r.id))r._k=x.id;const s0=sj(r);if(x.kind=='sites'&&r.photo=='Done and uploaded'){r.photo='Uploaded';mig=1}n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:s0})});
+ D=n;if(mig&&can('edit'))setTimeout(save,300);await loadTrash();
  if(can('edit')){const {data}=await SB.from('activity').select('*').order('at',{ascending:false}).limit(300);LG=(data||[]).map(x=>({t:x.at,u:x.username,a:x.action,k:x.kind,id:x.ref||''}))}
 }
 async function sync(){
@@ -478,6 +484,8 @@ async function imp(k,inp){
   m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;const bad={};
   rows.forEach(row=>{
    const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
+   if(r.photo&&r.photo.toLowerCase()=='done and uploaded')r.photo='Uploaded';
+   if(k=='links'){const p=splitId(r.id);if(p){if(!r.a)r.a=p[0];if(!r.b)r.b=p[1]}}
    if(!r.id){s++;return}
    T[k].f.forEach(([n,l,t])=>{if(!r[n])return;if(Array.isArray(t)){const mm=t.find(o=>o.toLowerCase()==r[n].toLowerCase());if(mm)r[n]=mm;else{bad[n]=(bad[n]||0)+1;r[n]=n=='sol'?r[n]:''}}else if(t=='d'){if(/^\d+(\.\d+)?$/.test(r[n]))r[n]=new Date(Math.round((+r[n]-25569)*864e5)).toISOString().slice(0,10);else{const d=new Date(r[n]);if(!isNaN(d))r[n]=d.toISOString().slice(0,10)}}});
    if(r.status===''||r.status==null)delete r.status;else if(r.status&&k!='tags'){const sy=SYN[r.status.toLowerCase()];if(sy)r.status=sy;else{bad.status=(bad.status||0)+1;r.status='Pending'}}
@@ -506,13 +514,13 @@ function head(){
 }
 Object.assign(AR,{'Report filters':'فلاتر التقرير','All':'الكل','Region':'المنطقة','Team / Subcon':'الفريق / المقاول','From':'من','To':'إلى','Reset filters':'مسح الفلاتر','Group by':'تجميع حسب','Bar':'أعمدة','Doughnut':'دائري','Line':'خطي','Month':'الشهر','Total records':'إجمالي السجلات','Done rate':'نسبة الإنجاز','Total distance (km)':'إجمالي المسافة (كم)','Status overview':'نظرة على الحالات','By region':'حسب المنطقة','Team performance':'أداء الفرق','Monthly trend':'الاتجاه الشهري','Custom report':'تقرير مخصص','Records':'السجلات','Export filtered Excel':'تصدير النتائج إلى Excel','Download PNG':'تنزيل PNG','Copy':'نسخ','Theme':'الثيم','Light':'فاتح','Dark':'داكن','Midnight':'منتصف الليل','Sepia':'سيبيا','No data for these filters.':'لا توجد بيانات لهذه الفلاتر.','Links':'الروابط','Name':'الاسم','Charts library did not load. Check the internet connection.':'مكتبة الرسوم ما تحمّلت. تأكد من الإنترنت.'});
 Object.assign(AR,{'Home':'الرئيسية','Filter by':'تصفية حسب','Welcome':'أهلاً','Needs follow-up (Rejected)':'تحتاج متابعة (مرفوض)','Recent activity':'آخر النشاطات','Nothing needs follow-up. All clear.':'ما كو شي يحتاج متابعة.','Here is what needs your attention.':'هذا اللي يحتاج انتباهك.'});
-Object.assign(AR,{'SMP ID':'SMP ID','Main Scope':'النطاق الرئيسي','Installation Date':'تاريخ النصب','Photo Report':'تقرير الصور','PR snags':'سبب عدم رفع الصور (PR snags)','NDPD Status':'حالة NDPD','Done not uploaded':'مكتمل وغير مرفوع','Done and uploaded':'مكتمل ومرفوع','Please enter the reason (PR snags).':'اكتب السبب (PR snags).','Why was it not uploaded?':'ليش ما انرفع؟','Baghdad':'بغداد','Basra':'البصرة','Nineveh':'نينوى','Erbil':'أربيل','Sulaymaniyah':'السليمانية','Duhok':'دهوك','Kirkuk':'كركوك','Anbar':'الأنبار','Diyala':'ديالى','Salah al-Din':'صلاح الدين','Babil':'بابل','Karbala':'كربلاء','Najaf':'النجف','Al-Qadisiyah':'القادسية','Al-Muthanna':'المثنى','Dhi Qar':'ذي قار','Maysan':'ميسان','Wasit':'واسط'});
+Object.assign(AR,{'SMP ID':'SMP ID','Main Scope':'النطاق الرئيسي','Installation Date':'تاريخ النصب','Photo Report':'تقرير الصور','PR snags':'سبب عدم رفع الصور (PR snags)','NDPD Status':'حالة NDPD','Done not uploaded':'مكتمل وغير مرفوع','Uploaded':'مرفوع','Please enter the reason (PR snags).':'اكتب السبب (PR snags).','Why was it not uploaded?':'ليش ما انرفع؟','Baghdad':'بغداد','Basra':'البصرة','Nineveh':'نينوى','Erbil':'أربيل','Sulaymaniyah':'السليمانية','Duhok':'دهوك','Kirkuk':'كركوك','Anbar':'الأنبار','Diyala':'ديالى','Salah al-Din':'صلاح الدين','Babil':'بابل','Karbala':'كربلاء','Najaf':'النجف','Al-Qadisiyah':'القادسية','Al-Muthanna':'المثنى','Dhi Qar':'ذي قار','Maysan':'ميسان','Wasit':'واسط'});
 Object.assign(AR,{'ATP status':'حالة ATP','Accepted':'مقبول','Link ID':'رقم الرابط','ATP accepted rate':'نسبة قبول ATP','ATP pending':'ATP معلّق','NDPD done':'NDPD مكتمل','Photos uploaded':'صور مرفوعة','Needs follow-up (Photo not uploaded)':'تحتاج متابعة (صور غير مرفوعة)'});
 Object.assign(AR,{'TAGs':'التاكات','Code':'الكود','Subcon':'المقاول','Pending reason':'سبب Pending','Why is it pending?':'ليش Pending؟','Please enter the reason (why Pending).':'اكتب سبب الـ Pending.','Add tag':'إضافة تاك','Edit tag':'تعديل التاك','+ Add tag':'+ إضافة تاك'});
 let DF={t:'all',s:'',r:'',m:'',f:'',e:''},CG={g:'status',c:'bar'},CH={};
 const GB={status:['Status',x=>x.status],reg:['Region',x=>x.reg],tm:['Team / Subcon',x=>x.tm],t:['Type',x=>x.t],mon:['Month',x=>(x._c||'').slice(0,7)],sol:['Solution',x=>x.sol],scope:['Main Scope',x=>x.scope],photo:['Photo Report',x=>x.photo],ndpd:['NDPD Status',x=>x.ndpd]};
 const recs=()=>[...D.sites.map(x=>({...x,t:'Sites',reg:x.gov,tm:x.team})),...D.links.map(x=>({...x,t:'Links',reg:x.city,tm:x.sub})),...D.tags.map(x=>({...x,t:'Tags',reg:x.gov,tm:x.sub}))];
-const fr=()=>recs().filter(x=>(DF.t=='all'||x.t==DF.t)&&(!DF.s||x.status==DF.s)&&(!DF.r||x.reg==DF.r)&&(!DF.m||x.tm==DF.m)&&(!DF.sc||x.scope==DF.sc)&&(!DF.f||(x._c||'')>=DF.f)&&(!DF.e||(x._c||'')<=DF.e));
+const fr=()=>recs().filter(x=>(DF.t=='all'||x.t==DF.t)&&(!DF.s||x.status==DF.s)&&(!DF.r||x.reg==DF.r)&&(!DF.m||x.tm==DF.m)&&(!DF.sc||x.scope==DF.sc)&&(!DF.nd||x.ndpd==DF.nd)&&(!DF.ph||x.photo==DF.ph)&&(!DF.sl||x.sol==DF.sl)&&(!DF.f||(x._c||'')>=DF.f)&&(!DF.e||(x._c||'')<=DF.e));
 const nm=x=>x.name||[x.a,x.b].filter(Boolean).join(' ⇄ ')||x.smp||'';
 function grp(rows,f){const o={};rows.forEach(x=>{const k=f(x)||'—';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])}
 function mk(id,type,labels,ds,o={}){
@@ -520,12 +528,17 @@ function mk(id,type,labels,ds,o={}){
  CH[id]=new Chart($('#'+id),{type,data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,indexAxis:o.h?'y':'x',plugins:{legend:{display:ds.length>1||type=='doughnut',position:'bottom'}},
  scales:type=='doughnut'?{}:{x:{stacked:!!o.st,grid:{color:g}},y:{stacked:!!o.st,beginAtZero:true,ticks:{precision:0},grid:{color:g}}}}});
 }
+function dType(v){DF.t=v;DF.s='';DF.r='';DF.m='';DF.sc='';DF.nd='';DF.ph='';DF.sl='';render()}
 function dash(){
- const all=recs(),u=k=>[...new Set(all.map(x=>x[k]).filter(Boolean))].sort(),
- sel=(key,opts,lbl)=>`<div><label>${lbl}</label><select onchange="DF.${key}=this.value;dfill()"><option value="">All</option>${opts.map(o=>`<option ${DF[key]==o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+ const all=recs(),t=DF.t,ty=x=>t=='all'||x.t==t,u=k=>[...new Set(all.filter(ty).map(x=>x[k]).filter(Boolean))].sort(),
+ sel=(key,opts,lbl)=>`<div><label>${lbl}</label><select onchange="DF.${key}=this.value;dfill()"><option value="">All</option>${opts.map(o=>`<option ${DF[key]==o?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`,
+ tl={all:'Team / Subcon',Sites:'Team',Links:'Team',Tags:'Subcon'}[t],
+ st=t=='Tags'?['Done','Pending']:t=='all'?[...ST,'Done']:ST,
+ ex=t=='Sites'?sel('sc',['FTK','TDD','MM','4th Sector'],'Main Scope')+sel('nd',['Done','Pending'],'NDPD Status')+sel('ph',['Done not uploaded','Uploaded','Pending'],'Photo Report')
+  :t=='Links'?sel('nd',['Done','Pending'],'NDPD Status')+sel('sl',u('sol'),'Solution'):'';
  return`${dbar()}<div class="c fl noprint"><div class="fg">
- <div><label>Type</label><select onchange="DF.t=this.value;dfill()">${[['all','All'],['Sites','Sites'],['Links','Links'],['Tags','TAGs']].map(([v,l])=>`<option value="${v}" ${DF.t==v?'selected':''}>${l}</option>`).join('')}</select></div>
- ${sel('s',[...ST,'Done'],'Status')}${sel('r',u('reg'),'Region')}${sel('sc',u('scope'),'Main Scope')}${sel('m',u('tm'),'Team / Subcon')}
+ <div><label>Type</label><select onchange="dType(this.value)">${[['all','All'],['Sites','Sites'],['Links','Links'],['Tags','TAGs']].map(([v,l])=>`<option value="${v}" ${DF.t==v?'selected':''}>${l}</option>`).join('')}</select></div>
+ ${sel('s',st,t=='Tags'||t=='all'?'Status':'ATP status')}${sel('r',u('reg'),'Region')}${ex}${sel('m',u('tm'),tl)}
  <div><label>From</label><input type="date" value="${DF.f}" onchange="DF.f=this.value;dfill()"></div><div><label>To</label><input type="date" value="${DF.e}" onchange="DF.e=this.value;dfill()"></div></div>
  <div class="bar"><button class="s" onclick="DF={t:'all',s:'',r:'',m:'',f:'',e:''};render()">Reset filters</button>${can('export')?'<button class="s" onclick="exOpen(\'dash\')">Export</button>':''}</div></div><div id="dd"></div>`;
 }
@@ -538,7 +551,7 @@ function dfill(){
  kp=(v,l,c)=>`<div class="k" style="border-top-color:${c}"><b>${v}</b><small>${l}</small></div>`,
  card=(id,t)=>`<div class="c"><div class="ch"><h3>${t}</h3><span><button class="s" title="Download PNG" onclick="cimg('${id}')">⬇</button><button class="s" title="Copy" onclick="cimg('${id}',1)">⧉</button></span></div><div class="cv"><canvas id="${id}"></canvas></div></div>`,
  opt=(v,l)=>`<option value="${v}" ${CG.c==v?'selected':''}>${l}</option>`;
- $('#dd').innerHTML=`<div class="kpis">${kp(n,'Total records',P[0])}${kp((atp.length?Math.round(cnt('Accepted')/atp.length*100):0)+'%','ATP accepted rate',COL.Accepted)}${kp(cnt('Pending'),'ATP pending',COL.Pending)}${kp(rows.filter(x=>x.ndpd=='Done').length,'NDPD done',P[4])}${kp(rows.filter(x=>x.photo=='Done and uploaded').length,'Photos uploaded',P[1])}${kp(rows.filter(x=>x.t=='Tags'&&x.status=='Done').length,'TAGs done',P[3])}${kp(km.toFixed(1),'Total distance (km)',P[5])}</div>
+ $('#dd').innerHTML=`<div class="kpis">${kp(n,'Total records',P[0])}${kp((atp.length?Math.round(cnt('Accepted')/atp.length*100):0)+'%','ATP accepted rate',COL.Accepted)}${kp(cnt('Pending'),'ATP pending',COL.Pending)}${kp(rows.filter(x=>x.ndpd=='Done').length,'NDPD done',P[4])}${kp(rows.filter(x=>x.photo=='Uploaded').length,'Photos uploaded',P[1])}${kp(rows.filter(x=>x.t=='Tags'&&x.status=='Done').length,'TAGs done',P[3])}${kp(km.toFixed(1),'Total distance (km)',P[5])}</div>
  <div class="grid">${card('c1','Status overview')}${card('c2','By region')}${card('c3','Team performance')}${card('c4','Monthly trend')}</div>
  <div class="c" style="margin-top:14px"><div class="ch"><h3>Custom report</h3><span class="rc"><select onchange="CG.g=this.value;dcus()">${Object.entries(GB).map(([k,v])=>`<option value="${k}" ${CG.g==k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <select onchange="CG.c=this.value;dcus()">${opt('bar','Bar')}${opt('doughnut','Doughnut')}${opt('line','Line')}</select>
@@ -573,7 +586,7 @@ function ctl(f,v,id){
 }
 function ied(td){
  const k=td.dataset.k,i=+td.dataset.i,c=td.dataset.c,f=T[k].f.find(x=>x[0]==c),r=D[k][i],cd=T[k].cd;
- if(cd&&c==cd[2]&&r[cd[0]]!=cd[1])return;
+ if(cd&&c==cd[2]&&!cdOn(cd,r[cd[0]]))return;
  td.innerHTML=ctl(f,r[c],'ie');const e=td.firstChild;let d=0;
  e.focus();
  const fin=()=>{if(d)return;d=1;ic(k,i,c,e.value.trim())};
@@ -587,9 +600,10 @@ function ic(k,i,c,v){
  if(c=='id'&&!v){alert(tr('ID is required.'));return tbl(k)}
  if((c=='id'||c==DK[k])&&dupe(k,{...r,[c]:v},i)){alert(tr(DKM[k]||'This ID already exists.'));return tbl(k)}
  let why='';
- if(cd&&c==cd[0]&&v==cd[1])why=(prompt(tr(cd[3]))||'').trim()||NR;
+ if(cd&&c==cd[0]&&cdOn(cd,v))why=(prompt(tr(cd[3]))||'').trim()||NR;
  if(cd&&c==cd[2]&&!v)v=NR;
- r._u=tdy();r[c]=v;if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?why:'';
+ r._u=tdy();r[c]=v;if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?why:'';
+ if(k=='links'&&c=='id'){const p=splitId(v);if(p){r.a=p[0];r.b=p[1]}}
  logA('Edited',k,r.id);save();render();
 }
 $('#main').addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(td&&can('edit')&&!td.querySelector('input,select'))ied(td)});
@@ -610,9 +624,15 @@ function popH(k,r){
   if(co[n]){const c=co[n];h+=row(tr(c[0]),esc(r[c[1]])+', '+esc(r[c[2]]));return}
   h+=row(tr(l),esc(r[n]));
  });
- if(k=='links'){const c=calc(r);h+=row(tr('Distance (km)'),esc(c.km))+row(tr('Azimuth'),c.az===''?'':esc(c.az)+'°')}
+ if(k=='links'){const c=calc(r);const rv=calc({la:r.lb,oa:r.ob,lb:r.la,ob:r.oa});h+=row(tr('Distance (km)'),esc(c.km))+row(tr('Azimuth at Site A'),c.az===''?'':esc(c.az)+'°')+row(tr('Azimuth at Site B'),rv.az===''?'':esc(rv.az)+'°')}
  return h+'</table>';
 }
+/* ===== reasons for several values, link ID helper ===== */
+Object.assign(AR,{'Azimuth at Site A':'الاتجاه من الموقع A','Azimuth at Site B':'الاتجاه من الموقع B'});
+function cdOn(c,v){return[].concat(c[1]).includes(v)}
+function splitId(v){const m=String(v||'').match(/^([^_]+)_(.+)$/);return m?[m[1].trim(),m[2].trim()]:null}
+function autoAB(){const p=splitId($('#f_id').value);if(!p)return;if($('#f_a'))$('#f_a').value=p[0];if($('#f_b'))$('#f_b').value=p[1]}
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='f_id'&&ed&&ed[0]=='links')autoAB()});
 /* ===== export ===== */
 const NR='Reason not specified';
 Object.assign(AR,{'Export':'تصدير','All records':'كل السجلات','Current view (filtered)':'العرض الحالي (المفلتر)','Print':'طباعة','Reason not specified':'لم يحدد السبب'});
@@ -655,7 +675,7 @@ function exPrint(d){
  document.body.classList.add('pp');setTimeout(()=>window.print(),150);
 }
 /* ===== bulk, trash, colors, freeze, alerts ===== */
-const VC={Accepted:'g',Done:'g','Done and uploaded':'g',Pending:'y','Done not uploaded':'y'},tdy=()=>new Date().toISOString().slice(0,10);
+const VC={Accepted:'g',Done:'g','Uploaded':'g',Pending:'y','Done not uploaded':'y'},tdy=()=>new Date().toISOString().slice(0,10);
 let TR=[],TS=new Set();
 let FZ;try{FZ=JSON.parse(localStorage.getItem('mfc_fz'))}catch(e){}FZ=FZ||{};['sites','links','tags'].forEach(k=>FZ[k]=FZ[k]||[]);
 let SEL={sites:new Set(),links:new Set(),tags:new Set()},BK='',ALS=[];
@@ -688,7 +708,7 @@ function bulkOpen(k){
 function bfc(){const f=T[BK].f.find(x=>x[0]==$('#bf').value);$('#bv').innerHTML='<label>Value</label>'+ctl(f,'','bval')}
 function bulkApply(){
  const k=BK,c=$('#bf').value,v=$('#bval').value.trim(),cd=T[k].cd;
- D[k].forEach(r=>{if(SEL[k].has(kid(r))){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=v==cd[1]?NR:''}});
+ D[k].forEach(r=>{if(SEL[k].has(kid(r))){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?NR:''}});
  logA('Edited',k,'x'+SEL[k].size);save();$('#m').close();render();
 }
 function pinCol(k,c){const a=FZ[k],i=a.indexOf(c);i<0?a.push(c):a.splice(i,1);try{localStorage.setItem('mfc_fz',JSON.stringify(FZ))}catch(e){}tbl(k)}
@@ -845,11 +865,11 @@ function wkData(o){
  sum=[['Period',o.label],['Governorate',o.gov||'All'],['Sites',S.length],['Microwave links',L.length],['TAGs',G.length],
  ['ATP accepted - sites',n(S,x=>x.status=='Accepted')],['ATP pending - sites',n(S,x=>x.status=='Pending')],['ATP accepted - links',n(L,x=>x.status=='Accepted')],['ATP pending - links',n(L,x=>x.status=='Pending')],
  ['NDPD done - sites',n(S,x=>x.ndpd=='Done')],['NDPD pending - sites',n(S,x=>x.ndpd=='Pending')],['NDPD done - links',n(L,x=>x.ndpd=='Done')],['NDPD pending - links',n(L,x=>x.ndpd=='Pending')],
- ['Photo report uploaded',n(S,x=>x.photo=='Done and uploaded')],['Photo report not uploaded',n(S,x=>x.photo=='Done not uploaded')],['Photo report pending',n(S,x=>x.photo=='Pending')],
+ ['Photo report uploaded',n(S,x=>x.photo=='Uploaded')],['Photo report not uploaded',n(S,x=>x.photo=='Done not uploaded')],['Photo report pending',n(S,x=>x.photo=='Pending')],
  ['TAGs done',n(G,x=>x.status=='Done')],['TAGs pending',n(G,x=>x.status=='Pending')]];
  if(per)sum.push(['Added in period',n(all,x=>x._c&&inR(x._c))],['Updated in period',n(all,x=>x._u&&inR(x._u))]);
  const byg=[...new Set(all.map(x=>gv(x.g)))].sort().map(g=>{const s=S.filter(x=>gv(x.gov)==g),l=L.filter(x=>gv(x.city)==g),t=G.filter(x=>gv(x.gov)==g);
-  return[g,s.length,n(s,x=>x.status=='Accepted'),n(s,x=>x.status=='Pending'),n(s,x=>x.ndpd=='Done'),n(s,x=>x.photo=='Done and uploaded'),n(s,x=>x.photo=='Done not uploaded'),l.length,n(l,x=>x.status=='Accepted'),t.length,n(t,x=>x.status=='Pending')]}),
+  return[g,s.length,n(s,x=>x.status=='Accepted'),n(s,x=>x.status=='Pending'),n(s,x=>x.ndpd=='Done'),n(s,x=>x.photo=='Uploaded'),n(s,x=>x.photo=='Done not uploaded'),l.length,n(l,x=>x.status=='Accepted'),t.length,n(t,x=>x.status=='Pending')]}),
  fol=[];
  S.forEach(x=>{if(x.photo=='Done not uploaded')fol.push(['Photo not uploaded','Site',x.id,gv(x.gov),x.team||'',x.snag||''])});
  [...S.map(x=>['Site',x]),...L.map(x=>['Link',x])].forEach(([t,x])=>{if(x.status=='Pending'&&x.idate&&dd(x.idate)>14)fol.push(['ATP pending 14+ days after installation',t,x.id,gv(t=='Site'?x.gov:x.city),x.team||x.sub||'',x.idate])});
