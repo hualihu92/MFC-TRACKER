@@ -129,6 +129,7 @@ th{z-index:2}#tb{max-height:calc(100vh - 280px)}
 #vw .vh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(135deg,var(--hd),var(--hd2));color:#fff}#vw .vh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vw .vb{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}#vw .vb.nf{padding:0;overflow:hidden}#vw iframe{border:0;width:100%;height:100%;background:#fff}
 #vw canvas{display:block;margin:0 auto 10px;box-shadow:var(--sh);background:#fff;max-width:100%}
+.bar select.ps{flex:none;min-width:0;width:auto}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
@@ -178,16 +179,19 @@ function vrows(k){
  if(so)rows.sort(([a],[b])=>{const x=a[so.c],y=b[so.c],nx=parseFloat(x),ny=parseFloat(y);return(x!==''&&y!==''&&!isNaN(nx)&&!isNaN(ny)?nx-ny:String(x==null?'':x).localeCompare(String(y==null?'':y),undefined,{numeric:true}))*so.d});
  return rows;
 }
-function tbl(k){
+function psSel(){return`<select class="ps" title="Rows per page" onchange="setPS(this.value)">${[10,25,50,100,200,0].map(n=>`<option value="${n}" ${PS==n?'selected':''}>${n?n+' '+tr('per page'):tr('All')}</option>`).join('')}</select>`}
+function tbl(k,rs){
+ const tb0=$('#tb'),st0=tb0&&rs!==0?[tb0.scrollTop,tb0.scrollLeft]:null;
  const f=T[k].f,names=Object.fromEntries(f.map(x=>[x[0],x[1]]));names.km='Distance (km)';names.az='Azimuth';names.files='Photo report file';
  const rows=vrows(k),sh=T[k].show;
- const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/PS));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
- const vis=printing?rows:rows.slice(pg*PS,pg*PS+PS);
+ const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/(PS||1e9)));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
+ const vis=printing?rows:rows.slice(pg*(PS||1e9),pg*(PS||1e9)+(PS||1e9));
  $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
  ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(r.id)?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${['status','photo','ndpd'].includes(c)&&VC[r[c]]||''}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
- <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${pgs>1&&!printing?`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center"><button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}')">Previous</button><span class="mu">${tr('Page')} ${pg+1} / ${pgs} (${tot})</span><button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}')">Next</button></div>`:''}`
+ <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${printing?'':`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center">${pgs>1?`<button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}',0)">Previous</button>`:''}<span class="mu">${pgs>1?tr('Page')+' '+(pg+1)+' / '+pgs+' ':''}(${tot})</span>${pgs>1?`<button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}',0)">Next</button>`:''}${psSel()}</div>`}`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
  frz(k);bulkBar(k);
+ if(st0){tb0.scrollTop=st0[0];tb0.scrollLeft=st0[1]}else if(tb0)tb0.scrollTop=0;
 }
 function openF(k,i){
  if(!can('edit'))return;
@@ -254,6 +258,7 @@ function drawMap(){
  $('#mc').textContent=lang=='ar'?ns+' موقع، '+nl+' رابط'+(miss?' - '+miss+' بدون إحداثيات':''):ns+' sites, '+nl+' links shown'+(miss?' - '+miss+' without coordinates':'');
 }
 function render(){
+ const sy=window.scrollY,t0=$('#tb'),ts=t0?[t0.scrollTop,t0.scrollLeft]:null;
  head();
  if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return BOOT?($('#lg').className='on',$('#lg').innerHTML='<div class="c">Loading...</div>'):PEND?pendView():loginView()}
  if((tab=='users'||tab=='log')&&!can('users'))tab='dash';
@@ -265,6 +270,8 @@ function render(){
  $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?logView():tab=='trash'?trashView():list(tab);
  if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);
  $('#sb').classList.remove('open');
+ if(LT==tab){window.scrollTo(0,sy);const t1=$('#tb');if(t1&&ts){t1.scrollTop=ts[0];t1.scrollLeft=ts[1]}}else window.scrollTo(0,0);
+ LT=tab;
 }
 /* ===== language ===== */
 let lang=localStorage.getItem('mfc_lang')||'en';
@@ -403,9 +410,9 @@ async function upd(i,patch,act){
 function setRole(i,r){upd(i,{role:r},'Edited')}
 function setOn(i,v){upd(i,{active:v},'Edited')}
 /* ===== sort, paging, log, backup, excel, print, screenshot ===== */
-let so=null,pg=0,PS=25,printing=false,LG=[];
+let so=null,pg=0,PS=(v=>v===null?25:+v)(localStorage.getItem('mfc_ps')),printing=false,LG=[],LT='';
 function logA(a,k,id){LG.unshift({t:new Date().toISOString(),u:me?me.u:'',a,k,id:String(id==null?'':id)});LG=LG.slice(0,500);if(SB&&me&&can('edit'))SB.from('activity').insert({username:me.u,action:a,kind:k,ref:String(id==null?'':id)}).then(()=>{})}
-const KN={sites:'Sites',links:'Microwave',tags:'TAGs',users:'Users',data:'Backup'},NS={sites:'site',links:'link',tags:'tag'};
+const KN={sites:'Sites',links:'Microwave',tags:'TAGs',users:'Users',trash:'Trash',data:'Backup'},NS={sites:'site',links:'link',tags:'tag'};
 function logView(n=500){
  return LG.length?`<div class="w" style="max-height:360px"><table><tr><th>Time</th><th>User</th><th>Action</th><th>Type</th><th>ID</th></tr>${LG.slice(0,n).map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString(lang=='ar'?'ar-IQ':undefined))}</td><td>${esc(x.u)}</td><td>${x.a}</td><td>${KN[x.k]||esc(x.k)}</td><td>${esc(x.id)}</td></tr>`).join('')}</table></div>`:'<div class="em">No activity yet.</div>';
 }
@@ -428,7 +435,9 @@ function homeView(){
  <div class="grid"><div class="c"><h3>Alerts</h3>${alertsHtml()}</div><div class="c"><h3>Needs follow-up (Photo not uploaded)</h3>${rj.length?`<div class="w" style="max-height:360px"><table><tr><th>Type</th><th>ID</th><th>SMP ID</th><th>Governorate</th><th>Team</th><th>PR snags</th><th></th></tr>${rj.slice(0,50).map(([k,i,x])=>`<tr><td>${k=='sites'?'Sites':'Links'}</td><td>${esc(x.id)}</td><td>${esc(x.smp)}</td><td>${esc(x.gov)}</td><td>${esc(x.team)}</td><td title="${esc(x.snag)}">${esc(x.snag)}</td><td>${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}<button title="Show on map" onclick="pin('${k}',${i})">📍</button></td></tr>`).join('')}</table></div>`:'<div class="em">Nothing needs follow-up. All clear.</div>'}</div>
  <div class="c"><h3>Recent activity</h3>${logView(8)}</div></div>`;
 }
-function srt(c){so=so&&so.c==c?{c,d:-so.d}:{c,d:1};pg=0;tbl(tab)}
+Object.assign(AR,{'per page':'بالصفحة','Rows per page':'عدد الصفوف بالصفحة'});
+function setPS(v){PS=+v;try{localStorage.setItem('mfc_ps',v)}catch(e){}pg=0;tbl(tab,0)}
+function srt(c){so=so&&so.c==c?{c,d:-so.d}:{c,d:1};pg=0;tbl(tab,0)}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function dbar(){
@@ -670,9 +679,28 @@ async function restoreT(i){
  logA('Restored',x.k,x.r.id);await loadAll();render();
 }
 function foreverT(i){if(!can('del')||!confirm(tr('Delete forever')+'?'))return;TR.splice(i,1);saveT();render()}
+Object.assign(AR,{'Restore all':'استرجاع الكل','Empty trash':'إفراغ السلة','Restore everything in the trash?':'ترجّع كل شي بالسلة؟','Delete everything in the trash permanently?':'تحذف كل شي بالسلة نهائياً؟'});
+async function restoreAll(){
+ if(!can('edit')||!TR.length||!confirm(tr('Restore everything in the trash?')))return;
+ let ok=0,skip=0;
+ for(const x of [...TR]){
+  if(D[x.k].some(r=>r.id==x.r.id)){skip++;continue}
+  const {error}=await SB.rpc('restore_trash',{t:x.uid});
+  if(error)skip++;else{ok++;logA('Restored',x.k,x.r.id)}
+ }
+ await loadAll();render();
+ toast(lang=='ar'?'تم استرجاع '+ok+(skip?'، وتخطي '+skip:''):'Restored '+ok+(skip?', skipped '+skip:''));
+}
+async function emptyT(){
+ if(!can('del')||!TR.length||!confirm(tr('Delete everything in the trash permanently?')))return;
+ const ids=TR.map(x=>x.uid).filter(Boolean),n=TR.length;
+ if(ids.length){const {error}=await SB.from('trash').delete().in('uid',ids);if(error)return alert(error.message)}
+ logA('Deleted','trash','x'+n);await loadTrash();render();
+ toast(lang=='ar'?'انحذف '+n+' نهائياً':n+' deleted permanently');
+}
 function trashView(){
  purge();
- return`<p class="mu" style="margin:0 0 10px">Records in the trash are deleted automatically after 10 days.</p>`+(TR.length?`<div class="w"><table><tr><th>Type</th><th>ID</th><th>Deleted on</th><th>Days left</th><th class="ac"></th></tr>${TR.map((x,i)=>`<tr><td>${KN[x.k]}</td><td>${esc(x.r.id)}</td><td>${esc(x.d.slice(0,10))}</td><td>${left(x)}</td><td class="ac">${can('edit')?`<button title="Restore" onclick="restoreT(${i})">♻️</button>`:''}${can('del')?`<button title="Delete forever" onclick="foreverT(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">Trash is empty.</div>');
+ return`<p class="mu" style="margin:0 0 10px">Records in the trash are deleted automatically after 10 days.</p>`+(TR.length?`<div class="bar noprint">${can('edit')?`<button class="p" onclick="restoreAll()">Restore all</button>`:''}${can('del')?`<button class="s" onclick="emptyT()">Empty trash</button>`:''}</div><div class="w"><table><tr><th>Type</th><th>ID</th><th>Deleted on</th><th>Days left</th><th class="ac"></th></tr>${TR.map((x,i)=>`<tr><td>${KN[x.k]}</td><td>${esc(x.r.id)}</td><td>${esc(x.d.slice(0,10))}</td><td>${left(x)}</td><td class="ac">${can('edit')?`<button title="Restore" onclick="restoreT(${i})">♻️</button>`:''}${can('del')?`<button title="Delete forever" onclick="foreverT(${i})">🗑️</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="em">Trash is empty.</div>');
 }
 function alerts(){
  const days=s=>s?(Date.now()-new Date(s))/864e5:0,noc=[],stale=[],atp=[],A=[];
