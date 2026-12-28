@@ -178,7 +178,7 @@ function list(k){
  
  ${can('edit')?`<button class="p" onclick="openF('${k}',-1)">+ Add ${NS[k]}</button>`:''}
  ${can('export')?`<button class="s" onclick="exOpen('${k}')">Export</button>`:''}
- ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button><button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly.</p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div>`;
+ ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button><button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly.</p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div><div id="pgb" class="bar noprint" style="padding:10px 0;justify-content:center;align-items:center"></div>`;
 }
 function vrows(k){
  const rows=D[k].map((r,i)=>[{...r,...(k=='links'?calc(r):{})},i])
@@ -195,8 +195,9 @@ function tbl(k,rs){
  const vis=printing?rows:rows.slice(pg*(PS||1e9),pg*(PS||1e9)+(PS||1e9));
  $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
  ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(kid(r))?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${(['status','photo','ndpd'].includes(c)&&VC[r[c]]||'')+(c=='id'?' idc':'')}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
- <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>${printing?'':`<div class="bar noprint" style="padding:10px;justify-content:center;align-items:center">${pgs>1?`<button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}',0)">Previous</button>`:''}<span class="mu">${pgs>1?tr('Page')+' '+(pg+1)+' / '+pgs+' ':''}(${tot})</span>${pgs>1?`<button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}',0)">Next</button>`:''}${psSel()}</div>`}`
+ <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="History" onclick="histOpen('${k}',${i})">🕘</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
+ const pb=$('#pgb');if(pb)pb.innerHTML=printing||!rows.length?'':`${pgs>1?`<button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}',0)">Previous</button>`:''}<span class="mu">${pgs>1?tr('Page')+' '+(pg+1)+' / '+pgs+' ':''}(${tot})</span>${pgs>1?`<button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}',0)">Next</button>`:''}${psSel()}`;
  frz(k);bulkBar(k);
  if(st0){tb0.scrollTop=st0[0];tb0.scrollLeft=st0[1]}else if(tb0)tb0.scrollTop=0;
 }
@@ -221,7 +222,7 @@ function sv(){
  if(!r.id)return alert(tr('ID is required.'));
  const c=T[k].cd;if(c){if(cdOn(c,r[c[0]])&&!r[c[2]])r[c[2]]=NR;if(!cdOn(c,r[c[0]]))r[c[2]]=''}
  if(dupe(k,r,i))return alert(tr(DKM[k]||'This ID already exists.'));
- r._u=tdy();if(i<0){r._c=tdy();mkKey(k,r);D[k].push(r);pg=1e6}else D[k][i]={...D[k][i],...r};
+ r._u=tdy();if(i<0){r._c=tdy();r._o=Date.now();mkKey(k,r);D[k].push(r);pg=1e6}else{const o0=D[k][i];D[k][i]={...o0,...r};if(o0._k==null&&String(o0.id)!==String(r.id))D[k][i]._k=String(o0.id)}
  logA(i<0?'Added':'Edited',k,r.id);save();$('#m').close();render();
 }
 function pin(k,i){ft=D[k][i].id;fs='';q='';tab='map';render()}
@@ -277,8 +278,8 @@ function render(){
  purge();
  $('#nav').innerHTML=[['home','Home'],['dash','Dashboard'],['sites','Sites'],['links','Microwave'],['tags','TAGs'],['map','Map']].filter(([id])=>!['sites','links','tags'].includes(id)||okp(id)).concat(can('edit')?[['trash','Trash']]:[]).concat(can('users')?[['users','Users'],['log','Activity']]:[]).map(([id,l])=>`<button class="${tab==id?'on':''}" onclick="tab='${id}';q='';fs='';ft='';pg=0;so=null;render()"><span>${NI[id]}</span><em>${l}</em></button>`).join('');
  $('#pt').innerHTML='<span>'+NI[tab]+'</span> '+{home:'Home',dash:'Dashboard',sites:'Sites',links:'Microwave',tags:'TAGs',map:'Map',trash:'Trash',users:'Users',log:'Activity'}[tab];
- $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?logView():tab=='trash'?trashView():list(tab);
- if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);
+ $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?actView():tab=='trash'?trashView():list(tab);
+ if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);else if(tab=='log'){actFill();loadChanges().then(actFill)}
  $('#sb').classList.remove('open');
  if(LT==tab){window.scrollTo(0,sy);const t1=$('#tb');if(t1&&ts){t1.scrollTop=ts[0];t1.scrollLeft=ts[1]}}else window.scrollTo(0,0);
  LT=tab;
@@ -315,7 +316,7 @@ async function loadAll(){
  for(let f=0;;f+=1000){const {data,error}=await SB.from('records').select('kind,id,data,created_at').order('created_at').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
  const n={sites:[],links:[],tags:[]};SD=new Map();let mig=0;
  rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;if(r.id==null)r.id=x.id;if(x.id!==String(r.id))r._k=x.id;const s0=sj(r);if(x.kind=='sites'&&r.photo=='Done and uploaded'){r.photo='Uploaded';mig=1}n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:s0})});
- D=n;if(mig&&can('edit'))setTimeout(save,300);await loadTrash();
+ D=n;['sites','links','tags'].forEach(k=>D[k].sort((a,b)=>(a._o||0)-(b._o||0)));if(mig&&can('edit'))setTimeout(save,300);await loadTrash();await loadChanges();
  if(can('edit')){const {data}=await SB.from('activity').select('*').order('at',{ascending:false}).limit(300);LG=(data||[]).map(x=>({t:x.at,u:x.username,a:x.action,k:x.kind,id:x.ref||''}))}
 }
 async function sync(){
@@ -372,7 +373,7 @@ async function start(u){
  if(!p){await logout();return loginView('Profile not found.')}
  if(!p.active){PEND=u;return render()}
  me={id:u.id,name:p.name,u:p.username,role:p.role,pages:p.pages||['sites','links','tags'],govs:p.govs||[]};
- try{await SB.rpc('purge_trash');await loadAll();if(can('users'))await loadUsers();subscribe()}catch(e){alert(e.message)}
+ try{await SB.rpc('purge_trash');await SB.rpc('purge_changes');await loadAll();if(can('users'))await loadUsers();subscribe()}catch(e){alert(e.message)}
  tab='home';$('#lg').className='';render();
 }
 async function boot(){
@@ -421,11 +422,8 @@ function setRole(i,r){upd(i,{role:r},'Edited')}
 function setOn(i,v){upd(i,{active:v},'Edited')}
 /* ===== sort, paging, log, backup, excel, print, screenshot ===== */
 let so=null,pg=0,PS=(v=>v===null?25:+v)(localStorage.getItem('mfc_ps')),printing=false,LG=[],LT='';
-function logA(a,k,id){LG.unshift({t:new Date().toISOString(),u:me?me.u:'',a,k,id:String(id==null?'':id)});LG=LG.slice(0,500);if(SB&&me&&can('edit'))SB.from('activity').insert({username:me.u,action:a,kind:k,ref:String(id==null?'':id)}).then(()=>{})}
+function logA(a,k,id){if(['sites','links','tags'].includes(k))return;LG.unshift({t:new Date().toISOString(),u:me?me.u:'',a,k,id:String(id==null?'':id)});LG=LG.slice(0,500);if(SB&&me&&can('edit'))SB.from('activity').insert({username:me.u,action:a,kind:k,ref:String(id==null?'':id)}).then(()=>{})}
 const KN={sites:'Sites',links:'Microwave',tags:'TAGs',users:'Users',trash:'Trash',data:'Backup'},NS={sites:'site',links:'link',tags:'tag'};
-function logView(n=500){
- return LG.length?`<div class="w" style="max-height:360px"><table><tr><th>Time</th><th>User</th><th>Action</th><th>Type</th><th>ID</th></tr>${LG.slice(0,n).map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString(lang=='ar'?'ar-IQ':undefined))}</td><td>${esc(x.u)}</td><td>${x.a}</td><td>${KN[x.k]||esc(x.k)}</td><td>${esc(x.id)}</td></tr>`).join('')}</table></div>`:'<div class="em">No activity yet.</div>';
-}
 const CF={sites:'status',links:'status',tags:'status'},FO={tags:[['status','Status'],['sub','Subcon']],sites:[['status','ATP status'],['photo','Photo Report'],['ndpd','NDPD Status'],['scope','Main Scope']],links:[['status','ATP status'],['ndpd','NDPD Status'],['sol','Solution']]};
 let CV=[];
 function chips(k){
@@ -443,11 +441,11 @@ function homeView(){
  <div class="bar" style="margin:0">${can('edit')&&okp('sites')?`<button class="p" onclick="tab='sites';render();openF('sites',-1)">+ Add site</button>`:''}${can('edit')&&okp('links')?`<button class="p" onclick="tab='links';render();openF('links',-1)">+ Add link</button>`:''}<button class="s" onclick="tab='map';render()">🗺️ Map</button>${can('export')?'<button class="s" onclick="wkOpen()">📊 Report</button>':''}</div></div>
  <div class="kpis">${ST.map(tile).join('')}</div>
  <div class="grid"><div class="c"><h3>Alerts</h3>${alertsHtml()}</div><div class="c"><h3>Needs follow-up (Photo not uploaded)</h3>${rj.length?`<div class="w" style="max-height:360px"><table><tr><th>Type</th><th>ID</th><th>SMP ID</th><th>Governorate</th><th>Team</th><th>PR snags</th><th></th></tr>${rj.slice(0,50).map(([k,i,x])=>`<tr><td>${k=='sites'?'Sites':'Links'}</td><td>${esc(x.id)}</td><td>${esc(x.smp)}</td><td>${esc(x.gov)}</td><td>${esc(x.team)}</td><td title="${esc(x.snag)}">${esc(x.snag)}</td><td>${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}<button title="Show on map" onclick="pin('${k}',${i})">📍</button></td></tr>`).join('')}</table></div>`:'<div class="em">Nothing needs follow-up. All clear.</div>'}</div>
- <div class="c"><h3>Recent activity</h3>${logView(8)}</div></div>`;
+ <div class="c"><h3>Recent activity</h3>${recentView(8)}</div></div>`;
 }
 Object.assign(AR,{'per page':'بالصفحة','Rows per page':'عدد الصفوف بالصفحة'});
 function setPS(v){PS=+v;try{localStorage.setItem('mfc_ps',v)}catch(e){}pg=0;tbl(tab,0)}
-function srt(c){so=so&&so.c==c?{c,d:-so.d}:{c,d:1};pg=0;tbl(tab,0)}
+function srt(c){so=!so||so.c!=c?{c,d:1}:so.d==1?{c,d:-1}:null;pg=0;tbl(tab,0)}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function dbar(){
@@ -481,7 +479,7 @@ async function imp(k,inp){
  try{
   const wb=XLSX.read(await file.arrayBuffer()),
   rows=XLSX.utils.sheet_to_json(wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]],{defval:''}),
-  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;const bad={};
+  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;const bad={};let oc=Date.now();
   rows.forEach(row=>{
    const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
    if(r.photo&&r.photo.toLowerCase()=='done and uploaded')r.photo='Uploaded';
@@ -491,7 +489,7 @@ async function imp(k,inp){
    if(r.status===''||r.status==null)delete r.status;else if(r.status&&k!='tags'){const sy=SYN[r.status.toLowerCase()];if(sy)r.status=sy;else{bad.status=(bad.status||0)+1;r.status='Pending'}}
    if(r.map==='')delete r.map;else if(r.map)r.map=/^(no|n|0|false|لا)$/i.test(r.map)?'No':'Yes';
    const i=D[k].findIndex(x=>String(x.id)==String(r.id)&&(!DK[k]||(x[DK[k]]||'').toLowerCase()==(r[DK[k]]||'').toLowerCase()));
-   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{const o={status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy()};mkKey(k,o);D[k].push(o);a++}
+   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{const o={status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy(),_o:oc++};mkKey(k,o);D[k].push(o);a++}
   });
   const wr=Object.entries(bad).map(([n,c])=>((T[k].f.find(x=>x[0]==n)||[0,n])[1])+': '+c).join(', ');
   save();logA('Imported',k,'+'+a+' ~'+u);render();
@@ -602,7 +600,7 @@ function ic(k,i,c,v){
  let why='';
  if(cd&&c==cd[0]&&cdOn(cd,v))why=(prompt(tr(cd[3]))||'').trim()||NR;
  if(cd&&c==cd[2]&&!v)v=NR;
- r._u=tdy();r[c]=v;if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?why:'';
+ r._u=tdy();if(c=='id'&&r._k==null)r._k=String(r.id);r[c]=v;if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?why:'';
  if(k=='links'&&c=='id'){const p=splitId(v);if(p){r.a=p[0];r.b=p[1]}}
  logA('Edited',k,r.id);save();render();
 }
@@ -633,6 +631,102 @@ function cdOn(c,v){return[].concat(c[1]).includes(v)}
 function splitId(v){const m=String(v||'').match(/^([^_]+)_(.+)$/);return m?[m[1].trim(),m[2].trim()]:null}
 function autoAB(){const p=splitId($('#f_id').value);if(!p)return;if($('#f_a'))$('#f_a').value=p[0];if($('#f_b'))$('#f_b').value=p[1]}
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='f_id'&&ed&&ed[0]=='links')autoAB()});
+/* ===== change history and revert ===== */
+Object.assign(AR,{'History':'سجل التغييرات','Revert':'تراجع','Revert anyway':'تراجع رغم ذلك','Reverted':'تم التراجع','In Trash':'بالسلة','Move this record to Trash?':'تنقل هذا السجل للسلة؟','This field was changed again later. Revert it anyway?':'هذا الحقل تغيّر مرة ثانية بعدها. ترجّعه رغم ذلك؟','Nothing to revert in this batch.':'ما كو شي يترجّع بهذي الدفعة.','Revert batch':'تراجع عن الدفعة','History is kept for 30 days.':'سجل التغييرات يبقى 30 يوم.','No changes yet.':'ما كو تغييرات بعد.','Change':'التغيير','Search ID...':'ابحث برقم...','All users':'كل المستخدمين','All types':'كل الأنواع','History needs the database update (SQL).':'السجل يحتاج تحديث قاعدة البيانات (SQL).'});
+let CHG=[],HV=[],HD=null,AF={u:'',k:'',q:''};
+const fv=v=>v==null||v===''?'—':typeof v=='object'?JSON.stringify(v):String(v),
+jeq=(a,b)=>JSON.stringify(a==null?null:a)==JSON.stringify(b==null?null:b),
+ftime=t=>new Date(t).toLocaleString(lang=='ar'?'ar-IQ':undefined);
+async function loadChanges(){if(!SB||!can('edit'))return;const {data}=await SB.from('changes').select('*').order('at',{ascending:false}).limit(400);CHG=data||[]}
+function curRec(k,rid){return D[k]?D[k].find(r=>kid(r)==rid):null}
+function chText(x){
+ if(x.op=='add')return esc(tr('Added'))+' <b>'+esc(x.ref)+'</b>';
+ if(x.op=='delete')return esc(tr('Deleted'))+' <b>'+esc(x.ref)+'</b>';
+ const f=(T[x.kind]&&T[x.kind].f.find(a=>a[0]==x.field))||[0,x.field];
+ return`<b>${esc(x.ref)}</b> · ${esc(tr(f[1]))}: ${esc(fv(x.old))} → <b>${esc(fv(x.new))}</b>`;
+}
+function rvState(x){const r=curRec(x.kind,x.rid);if(!r)return'gone';const c=r[x.field];return jeq(c,x.new)?'ok':jeq(c,x.old)?'done':'moved'}
+function rvBtn(x,idx){
+ if(!can('edit'))return'';
+ const mine=can('users')||x.by==me.id;
+ if(x.op=='edit'){
+  if(x.field=='files'||!mine)return'';
+  const st=rvState(x);
+  if(st=='gone')return'';
+  if(st=='done')return`<span class="mu">${esc(tr('Reverted'))}</span>`;
+  return`<button class="s" onclick="rvDo(${idx})">${esc(tr(st=='moved'?'Revert anyway':'Revert'))}</button>`;
+ }
+ if(x.op=='add')return can('users')&&curRec(x.kind,x.rid)?`<button class="s" onclick="rvDo(${idx})">${esc(tr('Revert'))}</button>`:'';
+ return TR.some(t=>t.k==x.kind&&kid(t.r)==x.rid)?`<button class="s" onclick="$('#m').close();tab='trash';render()">${esc(tr('In Trash'))}</button>`:'';
+}
+function rvApply(x,force){
+ const r=curRec(x.kind,x.rid);if(!r)return 0;
+ const st=rvState(x);if(st=='done'||(st=='moved'&&!force))return 0;
+ const k=x.kind,cand={...r};if(x.old==null)delete cand[x.field];else cand[x.field]=x.old;
+ if((x.field=='id'||x.field==DK[k])&&dupe(k,cand,D[k].indexOf(r)))return -1;
+ if(x.old==null)delete r[x.field];else r[x.field]=x.old;
+ r._u=tdy();return 1;
+}
+async function rvRefresh(){
+ await new Promise(r=>setTimeout(r,800));
+ if(HD&&$('#m').open){const i=D[HD.k].findIndex(r=>kid(r)==HD.rid);if(i>=0)return histOpen(HD.k,i)}
+ await loadChanges();if(tab=='log')actFill();
+}
+function rvDo(idx){
+ const x=HV[idx];if(!x)return;
+ if(x.op=='add'){
+  const i=D[x.kind].findIndex(r=>kid(r)==x.rid);if(i<0||!can('users')||!confirm(tr('Move this record to Trash?')))return;
+  toTrash(x.kind,[i]);return rvRefresh();
+ }
+ if(rvState(x)=='moved'&&!confirm(tr('This field was changed again later. Revert it anyway?')))return;
+ const n=rvApply(x,true);
+ if(n<0)return alert(tr(DKM[x.kind]||'This ID already exists.'));
+ if(n){save();render();toast(tr('Reverted'))}
+ rvRefresh();
+}
+function rvBatch(b){
+ const rows=CHG.filter(x=>x.batch==b),mine=x=>can('users')||x.by==me.id,
+ ed=rows.filter(x=>x.op=='edit'&&x.field!='files'&&mine(x)&&rvState(x)=='ok'),
+ ad=can('users')?rows.filter(x=>x.op=='add'&&curRec(x.kind,x.rid)):[],n=ed.length+ad.length;
+ if(!n)return alert(tr('Nothing to revert in this batch.'));
+ if(!confirm(tr('Revert')+' '+n+'?'))return;
+ ed.forEach(x=>rvApply(x,false));
+ const by={};ad.forEach(x=>{const i=D[x.kind].findIndex(r=>kid(r)==x.rid);if(i>=0)(by[x.kind]=by[x.kind]||[]).push(i)});
+ Object.entries(by).forEach(([k,ix])=>toTrash(k,ix));
+ save();render();toast(tr('Reverted'));rvRefresh();
+}
+async function histOpen(k,i){
+ const r=D[k][i];HD={k,rid:kid(r)};
+ $('#m').innerHTML=`<h3 style="margin:0 0 8px">${esc(r.id)} - ${esc(tr('History'))}</h3><div class="em">Loading...</div>`;openM();
+ const {data,error}=await SB.from('changes').select('*').eq('kind',k).eq('rid',kid(r)).order('at',{ascending:false}).limit(100);
+ if(error){$('#m').innerHTML=`<p>${esc(tr('History needs the database update (SQL).'))}</p><div style="text-align:end"><button class="s" onclick="HD=null;$('#m').close()">Close</button></div>`;return}
+ HV=data||[];
+ $('#m').innerHTML=`<h3 style="margin:0 0 4px">${esc(r.id)} - ${esc(tr('History'))}</h3><p class="mu" style="margin:0 0 8px;font-size:12px">${esc(tr('History is kept for 30 days.'))}</p>
+ ${HV.length?`<div class="w" style="max-height:60vh"><table><tr><th>Time</th><th>User</th><th>Change</th><th class="ac"></th></tr>${HV.map((x,j)=>`<tr><td>${esc(ftime(x.at))}</td><td>${esc(x.username)}</td><td>${chText(x)}</td><td class="ac">${rvBtn(x,j)}</td></tr>`).join('')}</table></div>`:'<div class="em">No changes yet.</div>'}
+ <div style="text-align:end;margin-top:10px"><button class="s" onclick="HD=null;$('#m').close()">Close</button></div>`;
+}
+function actView(){
+ const us=[...new Set([...CHG.map(x=>x.username),...LG.map(x=>x.u)].filter(Boolean))].sort();
+ return`<p class="mu" style="margin:0 0 10px">History is kept for 30 days.</p><div class="bar"><select onchange="AF.u=this.value;actFill()"><option value="">All users</option>${us.map(u=>`<option ${AF.u==u?'selected':''}>${esc(u)}</option>`).join('')}</select>
+ <select onchange="AF.k=this.value;actFill()"><option value="">All types</option>${['sites','links','tags','users','data','trash'].map(k=>`<option value="${k}" ${AF.k==k?'selected':''}>${KN[k]||k}</option>`).join('')}</select>
+ <input placeholder="Search ID..." value="${esc(AF.q)}" oninput="AF.q=this.value;actFill()"></div><div class="w" id="ab"></div>`;
+}
+function actFill(){
+ const el=$('#ab');if(!el)return;const q=AF.q.toLowerCase(),seen=new Set(),
+ items=[...CHG.map(x=>({t:x.at,u:x.username,k:x.kind,ref:x.ref,ch:x})),...LG.map(x=>({t:x.t,u:x.u,k:x.k,ref:x.id,lg:x}))]
+ .filter(x=>(!AF.u||x.u==AF.u)&&(!AF.k||x.k==AF.k)&&(!q||String(x.ref||'').toLowerCase().includes(q))).sort((a,b)=>a.t<b.t?1:-1).slice(0,300);
+ HV=items.filter(x=>x.ch).map(x=>x.ch);
+ el.innerHTML=items.length?`<table><tr><th>Time</th><th>User</th><th>Type</th><th>Change</th><th class="ac"></th></tr>${items.map(x=>{
+  let act='',txt;
+  if(x.ch){txt=chText(x.ch);act=rvBtn(x.ch,HV.indexOf(x.ch));const b=x.ch.batch;
+   if(b!=null&&!seen.has(b)){seen.add(b);const n=CHG.filter(y=>y.batch==b).length;if(n>1)act+=`<button class="s" onclick="rvBatch(${b})">${esc(tr('Revert batch'))} (${n})</button>`}}
+  else txt=esc(tr(x.lg.a))+' '+esc(x.ref||'');
+  return`<tr><td>${esc(ftime(x.t))}</td><td>${esc(x.u)}</td><td>${KN[x.k]||esc(x.k)}</td><td>${txt}</td><td class="ac">${act}</td></tr>`}).join('')}</table>`:'<div class="em">No changes yet.</div>';
+}
+function recentView(n){
+ const items=[...CHG.map(x=>({t:x.at,u:x.username,k:x.kind,txt:chText(x)})),...LG.map(x=>({t:x.t,u:x.u,k:x.k,txt:esc(tr(x.a))+' '+esc(x.id)}))].sort((a,b)=>a.t<b.t?1:-1).slice(0,n);
+ return items.length?`<div class="w" style="max-height:360px"><table><tr><th>Time</th><th>User</th><th>Type</th><th>Change</th></tr>${items.map(x=>`<tr><td>${esc(ftime(x.t))}</td><td>${esc(x.u)}</td><td>${KN[x.k]||esc(x.k)}</td><td>${x.txt}</td></tr>`).join('')}</table></div>`:'<div class="em">No activity yet.</div>';
+}
 /* ===== export ===== */
 const NR='Reason not specified';
 Object.assign(AR,{'Export':'تصدير','All records':'كل السجلات','Current view (filtered)':'العرض الحالي (المفلتر)','Print':'طباعة','Reason not specified':'لم يحدد السبب'});
