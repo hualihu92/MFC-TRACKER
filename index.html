@@ -137,6 +137,13 @@ td.ck,th.ck{position:sticky;inset-inline-start:0;z-index:2;background:var(--card
 .mlb{background:rgba(255,255,255,.94);color:#14202b;border:1px solid rgba(20,32,43,.25);border-radius:8px;padding:1px 6px;font:700 11px system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3)}.mlb:before{display:none}
 .mk{font-size:10px;padding:1px 7px}
 @media(max-width:700px){#tb tr{max-height:68vh;overflow-y:auto;-webkit-overflow-scrolling:touch}#tb td.idc{position:sticky;top:0;z-index:2;background:var(--card)}}
+th[data-col]{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+th.cdrag{opacity:.45}th.db{box-shadow:inset 5px 0 0 var(--pr)}th.da{box-shadow:inset -5px 0 0 var(--pr)}
+html[dir=rtl] th.db{box-shadow:inset -5px 0 0 var(--pr)}html[dir=rtl] th.da{box-shadow:inset 5px 0 0 var(--pr)}
+body.dgg{-webkit-user-select:none;user-select:none;cursor:grabbing}
+.cghost{position:fixed;z-index:3500;pointer-events:none;background:var(--pr);color:#fff;border-radius:8px;padding:5px 12px;font-weight:700;font-size:13px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#tb td.db{box-shadow:inset 0 5px 0 var(--pr)}#tb td.da{box-shadow:inset 0 -5px 0 var(--pr)}
+@media(max-width:700px){#tb td[data-col]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
@@ -177,9 +184,8 @@ function list(k){
  return`${chips(k)}<div class="bar"><input id="q" placeholder="Search..." value="${esc(q)}" oninput="q=this.value;pg=0;tbl('${k}')">
  
  ${can('edit')?`<button class="p" onclick="openF('${k}',-1)">+ Add ${NS[k]}</button>`:''}
- <button class="s" onclick="colsOpen('${k}')">⇄ Columns</button>
  ${can('export')?`<button class="s" onclick="exOpen('${k}')">Export</button>`:''}
- ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button>${k=='links'?`<button class="s" onclick="fillGov()">Fill governorates</button>`:''}<button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly.</p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div><div id="pgb" class="bar noprint" style="padding:10px 0;justify-content:center;align-items:center"></div>`;
+ ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button><button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly. Press and hold a column title (or a field inside a card on the phone), then drag it to move it. <a href="#" onclick="colReset(tab);return false">Reset columns</a></p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div><div id="pgb" class="bar noprint" style="padding:10px 0;justify-content:center;align-items:center"></div>`;
 }
 function vrows(k){
  const rows=D[k].map((r,i)=>[{...r,...(k=='links'?calc(r):{})},i])
@@ -194,8 +200,8 @@ function tbl(k,rs){
  const rows=vrows(k),sh=cols(k);
  const tot=rows.length,pgs=Math.max(1,Math.ceil(tot/(PS||1e9)));if(pg>=pgs)pg=pgs-1;if(pg<0)pg=0;
  const vis=printing?rows:rows.slice(pg*(PS||1e9),pg*(PS||1e9)+(PS||1e9));
- $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th draggable="true" ondragstart="dgs('${c}')" ondragover="event.preventDefault()" ondrop="dgd('${k}','${c}')" onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
- ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(kid(r))?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${(['status','photo','ndpd'].includes(c)&&VC[r[c]]||'')+(c=='id'?' idc':'')}" data-l="${esc(tr(names[c]))}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
+ $('#tb').innerHTML=rows.length?`<table><tr>${can('edit')?`<th class="ck"><input type="checkbox" onchange="selAll('${k}',this.checked)"></th>`:''}${sh.map(c=>`<th data-col="${c}" onclick="srt('${c}')">${names[c]}<i>${so&&so.c==c?(so.d>0?'▲':'▼'):''}</i><b class="pin ${FZ[k].includes(c)?'on':''}" title="Freeze column" onclick="event.stopPropagation();pinCol('${k}','${c}')">📌</b></th>`).join('')}<th class="ac"></th></tr>
+ ${vis.map(([r,i])=>`<tr>${can('edit')?`<td class="ck"><input type="checkbox" ${SEL[k].has(kid(r))?'checked':''} onchange="selR('${k}',${i},this.checked)"></td>`:''}${sh.map(c=>`<td class="${(['status','photo','ndpd'].includes(c)&&VC[r[c]]||'')+(c=='id'?' idc':'')}" data-l="${esc(tr(names[c]))}" data-col="${c}"${can('edit')&&c!='km'&&c!='az'&&c!='files'?` data-k="${k}" data-i="${i}" data-c="${c}"`:''}>${c=='files'?fbtn(k,i,r):esc(r[c])}</td>`).join('')}
  <td class="ac">${k!='tags'?`<button title="Show on map" onclick="pin('${k}',${i})">📍</button>`:''}${can('edit')?`<button title="History" onclick="histOpen('${k}',${i})">🕘</button>`:''}${can('edit')?`<button title="Edit" onclick="openF('${k}',${i})">✏️</button>`:''}${can('del')?`<button title="Delete" onclick="del('${k}',${i})">🗑️</button>`:''}</td></tr>`).join('')}</table>`
  :`<div class="em">${D[k].length?'No results. Change the search or filter.':'Nothing here yet. Press "Add" to create the first record.'}</div>`;
  const pb=$('#pgb');if(pb)pb.innerHTML=printing||!rows.length?'':`${pgs>1?`<button class="s" ${pg<1?'disabled':''} onclick="pg--;tbl('${k}',0)">Previous</button>`:''}<span class="mu">${pgs>1?tr('Page')+' '+(pg+1)+' / '+pgs+' ':''}(${tot})</span>${pgs>1?`<button class="s" ${pg>=pgs-1?'disabled':''} onclick="pg++;tbl('${k}',0)">Next</button>`:''}${psSel()}`;
@@ -207,9 +213,9 @@ function openF(k,i){
  ed=[k,i];const r=i<0?(k=='tags'?{}:{status:'Pending',map:'Yes',photo:'',ndpd:'Pending'}):D[k][i];
  $('#m').innerHTML=`<h3 style="margin:0">${i<0?'Add':'Edit'} ${NS[k]}</h3><div class="fg">
  ${T[k].f.map(([n,l,t])=>{
- const ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?['',...t]:null,v=r[n]==null?'':r[n];
+ const au=(n=='gov'||n=='city')&&k!='tags',ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?[...(au?['__auto']:[]),'',...t]:null,v=r[n]==null?'':r[n];
  if(ops&&v&&!ops.includes(v))ops.push(v);
- return`<div id="w_${n}" ${T[k].cd&&n==T[k].cd[2]&&!cdOn(T[k].cd,r[T[k].cd[0]])?'style="display:none"':''}><label>${l}</label>${ops?`<select id="f_${n}" ${T[k].cd&&n==T[k].cd[0]?'onchange="pch()"':''}>${ops.map(o=>`<option ${v==o?'selected':''}>${o}</option>`).join('')}</select>`
+ return`<div id="w_${n}" ${T[k].cd&&n==T[k].cd[2]&&!cdOn(T[k].cd,r[T[k].cd[0]])?'style="display:none"':''}><label>${l}</label>${ops?`<select id="f_${n}" ${T[k].cd&&n==T[k].cd[0]?'onchange="pch()"':''}${au?' onchange="govAuto(this)"':''}>${ops.map(o=>`<option value="${esc(o)}" ${v==o?'selected':''}>${o=='__auto'?'⚡ '+tr('Auto (from location)'):o}</option>`).join('')}</select>`
  :t=='sn'?`<textarea id="f_${n}" rows="2" placeholder="${n=='snag'?'Why was it not uploaded?':'Why is it pending?'}">${esc(v)}</textarea>`
  :`<input id="f_${n}" ${t=='n'?'type="number" step="any"':t=='d'?'type="date"':''} value="${esc(v)}">`}</div>`}).join('')}</div>
  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="sv()">Save changes</button></div>`;
@@ -220,6 +226,7 @@ function sv(){
  if(!can('edit'))return;
  const [k,i]=ed,r={};
  T[k].f.forEach(([n])=>r[n]=$('#f_'+n).value.trim());
+ if(r.gov==='__auto')r.gov='';if(r.city==='__auto')r.city='';
  if(!r.id)return alert(tr('ID is required.'));
  const c=T[k].cd;if(c){if(cdOn(c,r[c[0]])&&!r[c[2]])r[c[2]]=NR;if(!cdOn(c,r[c[0]]))r[c[2]]=''}
  if(dupe(k,r,i))return alert(tr(DKM[k]||'This ID already exists.'));
@@ -446,7 +453,7 @@ function homeView(){
 }
 Object.assign(AR,{'per page':'بالصفحة','Rows per page':'عدد الصفوف بالصفحة'});
 function setPS(v){PS=+v;try{localStorage.setItem('mfc_ps',v)}catch(e){}pg=0;tbl(tab,0)}
-function srt(c){so=!so||so.c!=c?{c,d:1}:so.d==1?{c,d:-1}:null;pg=0;tbl(tab,0)}
+function srt(c){if(Date.now()-CSUP<500)return;so=!so||so.c!=c?{c,d:1}:so.d==1?{c,d:-1}:null;pg=0;tbl(tab,0)}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function dbar(){
@@ -484,12 +491,15 @@ async function imp(k,inp){
   rows.forEach(row=>{
    const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
    if(r.photo&&r.photo.toLowerCase()=='done and uploaded')r.photo='Uploaded';
+   if(r.gov&&/^auto$/i.test(r.gov))delete r.gov;if(r.city&&/^auto$/i.test(r.city))delete r.city;
    if(k=='links'){const p=splitId(r.id);if(p){if(!r.a)r.a=p[0];if(!r.b)r.b=p[1]}}
    if(!r.id){s++;return}
    T[k].f.forEach(([n,l,t])=>{if(!r[n])return;if(Array.isArray(t)){const mm=t.find(o=>o.toLowerCase()==r[n].toLowerCase());if(mm)r[n]=mm;else{bad[n]=(bad[n]||0)+1;r[n]=n=='sol'?r[n]:''}}else if(t=='d'){if(/^\d+(\.\d+)?$/.test(r[n]))r[n]=new Date(Math.round((+r[n]-25569)*864e5)).toISOString().slice(0,10);else{const d=new Date(r[n]);if(!isNaN(d))r[n]=d.toISOString().slice(0,10)}}});
    if(r.status===''||r.status==null)delete r.status;else if(r.status&&k!='tags'){const sy=SYN[r.status.toLowerCase()];if(sy)r.status=sy;else{bad.status=(bad.status||0)+1;r.status='Pending'}}
    if(r.map==='')delete r.map;else if(r.map)r.map=/^(no|n|0|false|لا)$/i.test(r.map)?'No':'Yes';
    if(k=='links'&&!r.city){const g=linkGov(r);if(g)r.city=g}
+   if(k=='sites'&&!r.gov){const g=govAt(r.lat,r.lon);if(g)r.gov=g}
+   if(k=='sites'&&!r.gov){const g=govAt(r.lat,r.lon);if(g)r.gov=g}
    const i=D[k].findIndex(x=>String(x.id)==String(r.id)&&(!DK[k]||(x[DK[k]]||'').toLowerCase()==(r[DK[k]]||'').toLowerCase()));
    if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{const o={status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy(),_o:oc++};mkKey(k,o);D[k].push(o);a++}
   });
@@ -579,15 +589,15 @@ async function cimg(id,copy){
 }
 /* ===== inline editing ===== */
 Object.assign(AR,{'Add row':'إضافة صف','Tip: click any cell to edit it directly.':'تلميح: اضغط على أي خانة لتعديلها مباشرة.'});
-function ctl(f,v,id){
- const [n,l,t]=f,ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?['',...t]:null;v=v==null?'':v;
+function ctl(f,v,id,k){
+ const [n,l,t]=f,au=(n=='gov'||n=='city')&&(k=='sites'||k=='links'),ops=t=='st'?[...ST]:t=='yn'?['Yes','No']:Array.isArray(t)?[...(au?['__auto']:[]),'',...t]:null;v=v==null?'':v;
  if(ops&&v&&!ops.includes(v))ops.push(v);
- return ops?`<select id="${id}">${ops.map(o=>`<option ${v==o?'selected':''}>${o}</option>`).join('')}</select>`:`<input id="${id}" ${t=='n'?'type="number" step="any"':t=='d'?'type="date"':''} value="${esc(v)}">`;
+ return ops?`<select id="${id}">${ops.map(o=>`<option value="${esc(o)}" ${v==o?'selected':''}>${o=='__auto'?'⚡ '+tr('Auto (from location)'):o}</option>`).join('')}</select>`:`<input id="${id}" ${t=='n'?'type="number" step="any"':t=='d'?'type="date"':''} value="${esc(v)}">`;
 }
 function ied(td){
  const k=td.dataset.k,i=+td.dataset.i,c=td.dataset.c,f=T[k].f.find(x=>x[0]==c),r=D[k][i],cd=T[k].cd;
  if(cd&&c==cd[2]&&!cdOn(cd,r[cd[0]]))return;
- td.innerHTML=ctl(f,r[c],'ie');const e=td.firstChild;let d=0;
+ td.innerHTML=ctl(f,r[c],'ie',k);const e=td.firstChild;let d=0;
  e.focus();
  const fin=()=>{if(d)return;d=1;ic(k,i,c,e.value.trim())};
  e.onblur=fin;
@@ -596,6 +606,7 @@ function ied(td){
 }
 function ic(k,i,c,v){
  const r=D[k][i],cd=T[k].cd;
+ if(v=='__auto'){v=govFor(k,r);if(!v){toast(tr('No location to detect the governorate'));return tbl(k)}}
  if((r[c]==null?'':r[c])==v)return tbl(k);
  if(c=='id'&&!v){alert(tr('ID is required.'));return tbl(k)}
  if((c=='id'||c==DK[k])&&dupe(k,{...r,[c]:v},i)){alert(tr(DKM[k]||'This ID already exists.'));return tbl(k)}
@@ -604,10 +615,11 @@ function ic(k,i,c,v){
  if(cd&&c==cd[2]&&!v)v=NR;
  r._u=tdy();if(c=='id'&&r._k==null)r._k=String(r.id);r[c]=v;if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?why:'';
  if(k=='links'&&c=='id'){const p=splitId(v);if(p){r.a=p[0];r.b=p[1]}}
- if(k=='links'&&['la','oa','lb','ob'].includes(c)){const g=linkGov(r);if(g)r.city=g}
+ if(!r.city&&k=='links'&&['la','oa','lb','ob'].includes(c)){const g=linkGov(r);if(g)r.city=g}
+ if(!r.gov&&k=='sites'&&(c=='lat'||c=='lon')){const g=govAt(r.lat,r.lon);if(g)r.gov=g}
  logA('Edited',k,r.id);save();render();
 }
-$('#main').addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(td&&can('edit')&&!td.querySelector('input,select'))ied(td)});
+$('#main').addEventListener('click',e=>{const td=e.target.closest('td[data-c]');if(td&&can('edit')&&Date.now()-CSUP>500&&!td.querySelector('input,select'))ied(td)});
 /* ===== identity, duplicates, map popup ===== */
 const DK={sites:'scope',links:'sol',tags:null},
 DKM={sites:'This Site ID already exists with the same Main Scope.',links:'This Link ID already exists with the same Solution.'},
@@ -754,33 +766,68 @@ function govAt(lat,lon){
  return best;
 }
 const linkGov=r=>govAt(r.la,r.oa)||govAt(r.lb,r.ob);
-function autoGov(){
- const g=govAt($('#f_la').value,$('#f_oa').value)||govAt($('#f_lb').value,$('#f_ob').value);
- if(g&&$('#f_city'))$('#f_city').value=g;
-}
-document.addEventListener('input',e=>{if(e.target&&['f_la','f_oa','f_lb','f_ob'].includes(e.target.id)&&ed&&ed[0]=='links')autoGov()});
-function fillGov(){
- if(!can('edit'))return;let n=0;
- D.links.forEach(r=>{if(!r.city){const g=linkGov(r);if(g){r.city=g;r._u=tdy();n++}}});
- if(n)save();render();
- toast(lang=='ar'?'تعبّت '+n+' محافظة':'Filled '+n+' governorates');
-}
 let CO;try{CO=JSON.parse(localStorage.getItem('mfc_co'))}catch(e){}CO=CO||{};
 const saveCO=()=>{try{localStorage.setItem('mfc_co',JSON.stringify(CO))}catch(e){}};
 function cols(k){const def=T[k].show,sv=(CO[k]||[]).filter(c=>def.includes(c));return[...sv,...def.filter(c=>!sv.includes(c))]}
-function colName(k,c){return tr(({km:'Distance (km)',az:'Azimuth',files:'Photo report file'})[c]||(T[k].f.find(x=>x[0]==c)||[0,c])[1])}
-function colsOpen(k){
- const a=cols(k);
- $('#m').innerHTML=`<h3 style="margin:0 0 6px">${esc(tr('Columns'))}</h3><p class="mu" style="margin:0 0 8px;font-size:12px">${esc(tr('Move columns with the arrows. The order is saved on this device.'))}</p>
- <div class="w" style="max-height:58vh"><table>${a.map((c,i)=>`<tr><td style="width:36px;text-align:center">${i+1}</td><td>${esc(colName(k,c))}</td><td class="ac"><button ${i?'':'disabled'} onclick="colMv('${k}',${i},${i-1})">▲</button><button ${i<a.length-1?'':'disabled'} onclick="colMv('${k}',${i},${i+1})">▼</button><select title="Position" onchange="colMv('${k}',${i},+this.value)" style="width:auto;padding:2px">${a.map((_,j)=>`<option value="${j}" ${j==i?'selected':''}>${j+1}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
- <div style="display:flex;gap:8px;justify-content:space-between;margin-top:10px"><button class="s" onclick="colReset('${k}')">Reset order</button><button class="p" onclick="$('#m').close()">Close</button></div>`;
- openM();
+function colReset(k){delete CO[k];saveCO();tbl(k,0)}
+Object.assign(AR,{'Auto (from location)':'تلقائي (من الموقع)','No location to detect the governorate':'ما كو موقع لتحديد المحافظة','Tip: click any cell to edit it directly. Press and hold a column title (or a field inside a card on the phone), then drag it to move it.':'تلميح: اضغط على أي خانة لتعديلها مباشرة. اضغط مطولاً على عنوان العمود (أو على أي حقل داخل البطاقة بالتلفون) واسحبه لتحريكه.','Reset columns':'إعادة ترتيب الأعمدة'});
+function govFor(k,r){return k=='links'?linkGov(r):k=='sites'?govAt(r.lat,r.lon):''}
+function govAuto(el){
+ if(el.value!='__auto')return;const k=ed&&ed[0],v=id=>$('#f_'+id).value;
+ const g=k=='links'?govAt(v('la'),v('oa'))||govAt(v('lb'),v('ob')):govAt(v('lat'),v('lon'));
+ el.value=g||'';if(!g)toast(tr('No location to detect the governorate'));
 }
-function colMv(k,i,j){const a=cols(k);if(j<0||j>=a.length||j==i)return;const [c]=a.splice(i,1);a.splice(j,0,c);CO[k]=a;saveCO();colsOpen(k);tbl(k,0)}
-function colReset(k){delete CO[k];saveCO();colsOpen(k);tbl(k,0)}
-let DG=null;
-function dgs(c){DG=c}
-function dgd(k,c){if(!DG||DG==c)return;const a=cols(k),i=a.indexOf(DG),j=a.indexOf(c);if(i<0||j<0)return;a.splice(i,1);a.splice(j,0,DG);CO[k]=a;saveCO();DG=null;tbl(k,0)}
+function autoGov(){
+ const g=govAt($('#f_la').value,$('#f_oa').value)||govAt($('#f_lb').value,$('#f_ob').value);
+ if(g&&$('#f_city')&&!$('#f_city').value)$('#f_city').value=g;
+}
+function autoGovS(){const g=govAt($('#f_lat').value,$('#f_lon').value);if(g&&$('#f_gov')&&!$('#f_gov').value)$('#f_gov').value=g}
+document.addEventListener('change',e=>{
+ const id=e.target&&e.target.id;if(!ed)return;
+ if(ed[0]=='links'&&['f_la','f_oa','f_lb','f_ob'].includes(id))autoGov();
+ if(ed[0]=='sites'&&['f_lat','f_lon'].includes(id))autoGovS();
+});
+/* drag a column title to move it (mouse, or press and hold on a phone) */
+let CD=null,CT=0,CSUP=0;
+function cdStart(){
+ if(!CD||CD.on)return;CD.on=true;CD.th.classList.add('cdrag');document.body.classList.add('dgg');
+ const g=document.createElement('div');g.className='cghost';g.textContent=(CD.v?CD.th.dataset.l:CD.th.textContent.replace(/[▲▼📌]/g,'')).trim();document.body.appendChild(g);CD.g=g;
+}
+function cdClr(){document.querySelectorAll('#tb .db,#tb .da').forEach(x=>x.classList.remove('db','da'))}
+function cdMove(e){
+ CD.g.style.left=(e.clientX+12)+'px';CD.g.style.top=(e.clientY-14)+'px';cdClr();
+ const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest&&el.closest(CD.v?'#tb td[data-col]':'#tb th[data-col]');CD.t=null;
+ if(t&&t!==CD.th&&(!CD.v||t.closest('tr')===CD.th.closest('tr'))){
+  const r=t.getBoundingClientRect(),rtl=document.documentElement.dir=='rtl',
+  before=CD.v?e.clientY<r.top+r.height/2:(rtl?e.clientX>r.left+r.width/2:e.clientX<r.left+r.width/2);
+  t.classList.add(before?'db':'da');CD.t={c:t.dataset.col,before};
+ }
+ clearInterval(CT);
+ if(CD.v){const row=CD.th.closest('tr'),cr=row.getBoundingClientRect();
+  if(e.clientY<Math.max(cr.top,0)+50)CT=setInterval(()=>{row.scrollTop-=12;if(e.clientY<80)window.scrollBy(0,-12)},16);
+  else if(e.clientY>Math.min(cr.bottom,innerHeight)-50)CT=setInterval(()=>{row.scrollTop+=12;if(e.clientY>innerHeight-80)window.scrollBy(0,12)},16)}
+ else{const tb=$('#tb');if(tb){const r2=tb.getBoundingClientRect();if(e.clientX<r2.left+60)CT=setInterval(()=>{tb.scrollLeft-=14},16);else if(e.clientX>r2.right-60)CT=setInterval(()=>{tb.scrollLeft+=14},16)}}
+}
+function cdEnd(drop){
+ clearTimeout(CD.tm);clearInterval(CT);if(CD.g)CD.g.remove();CD.th.classList.remove('cdrag');document.body.classList.remove('dgg');cdClr();
+ const st=CD;CD=null;if(!st.on)return;CSUP=Date.now();
+ if(drop&&st.t){const a=cols(st.k).filter(c=>c!=st.c),j=a.indexOf(st.t.c);if(j>=0){a.splice(st.t.before?j:j+1,0,st.c);CO[st.k]=a;saveCO();tbl(st.k,0)}}
+}
+document.addEventListener('pointerdown',e=>{
+ const card=window.matchMedia&&matchMedia('(max-width:700px)').matches,
+ el=e.target.closest&&e.target.closest(card?'#tb td[data-col]':'#tb th[data-col]');
+ if(!el||e.target.closest('.pin,input,select,textarea,button')||(e.pointerType=='mouse'&&e.button!==0))return;
+ CD={th:el,c:el.dataset.col,k:tab,v:card,x:e.clientX,y:e.clientY,touch:e.pointerType!='mouse',on:false,tm:0};
+ if(CD.touch)CD.tm=setTimeout(cdStart,380);
+});
+document.addEventListener('pointermove',e=>{
+ if(!CD)return;
+ if(!CD.on){const dx=Math.abs(e.clientX-CD.x),dy=Math.abs(e.clientY-CD.y);if(CD.touch){if(dx>8||dy>8){clearTimeout(CD.tm);CD=null}return}if(Math.hypot(dx,dy)<=6)return;cdStart()}
+ cdMove(e);
+});
+document.addEventListener('pointerup',()=>{if(CD)cdEnd(true)});
+document.addEventListener('pointercancel',()=>{if(CD)cdEnd(false)});
+document.addEventListener('touchmove',e=>{if(CD&&CD.on)e.preventDefault()},{passive:false});
 /* ===== export ===== */
 const NR='Reason not specified';
 Object.assign(AR,{'Export':'تصدير','All records':'كل السجلات','Current view (filtered)':'العرض الحالي (المفلتر)','Print':'طباعة','Reason not specified':'لم يحدد السبب'});
@@ -853,10 +900,10 @@ function bulkOpen(k){
  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="bulkApply()">Apply</button></div>`;
  openM();bfc();
 }
-function bfc(){const f=T[BK].f.find(x=>x[0]==$('#bf').value);$('#bv').innerHTML='<label>Value</label>'+ctl(f,'','bval')}
+function bfc(){const f=T[BK].f.find(x=>x[0]==$('#bf').value);$('#bv').innerHTML='<label>Value</label>'+ctl(f,'','bval',BK)}
 function bulkApply(){
  const k=BK,c=$('#bf').value,v=$('#bval').value.trim(),cd=T[k].cd;
- D[k].forEach(r=>{if(SEL[k].has(kid(r))){r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?NR:''}});
+ D[k].forEach(r=>{if(SEL[k].has(kid(r))){if(v=='__auto'){const g=govFor(k,r);if(!g)return;r[c]=g}else r[c]=v;r._u=tdy();if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?NR:''}});
  logA('Edited',k,'x'+SEL[k].size);save();$('#m').close();render();
 }
 function pinCol(k,c){const a=FZ[k],i=a.indexOf(c);i<0?a.push(c):a.splice(i,1);try{localStorage.setItem('mfc_fz',JSON.stringify(FZ))}catch(e){}tbl(k)}
