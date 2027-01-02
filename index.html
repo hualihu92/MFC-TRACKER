@@ -144,6 +144,8 @@ body.dgg{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .cghost{position:fixed;z-index:3500;pointer-events:none;background:var(--pr);color:#fff;border-radius:8px;padding:5px 12px;font-weight:700;font-size:13px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 #tb td.db{box-shadow:inset 0 5px 0 var(--pr)}#tb td.da{box-shadow:inset 0 -5px 0 var(--pr)}
 @media(max-width:700px){#tb td[data-col]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+td.csel{outline:2px solid var(--pr);outline-offset:-2px;background:color-mix(in srgb,var(--pr) 20%,var(--card))}
+.sgp{position:fixed;z-index:3500;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--sh);max-height:220px;overflow:auto}.sgp div{padding:7px 12px;cursor:pointer;white-space:nowrap}.sgp div.on,.sgp div:hover{background:color-mix(in srgb,var(--pr) 18%,transparent)}
 </style></head><body>
 <div class="app"><aside id="sb"><div class="br"><h1>MFC TRACKER</h1><span>Created by Hussein ALHALBOOSI</span></div><nav id="nav"></nav><div id="hr"></div></aside>
 <div class="cn"><div class="top"><button class="hm" onclick="$('#sb').classList.toggle('open')">☰</button><h2 id="pt"></h2><span id="clk" class="mu"></span></div><main id="main"></main></div></div>
@@ -185,7 +187,7 @@ function list(k){
  
  ${can('edit')?`<button class="p" onclick="openF('${k}',-1)">+ Add ${NS[k]}</button>`:''}
  ${can('export')?`<button class="s" onclick="exOpen('${k}')">Export</button>`:''}
- ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button><button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly. Press and hold a column title (or a field inside a card on the phone), then drag it to move it. <a href="#" onclick="colReset(tab);return false">Reset columns</a></p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div><div id="pgb" class="bar noprint" style="padding:10px 0;justify-content:center;align-items:center"></div>`;
+ ${can('edit')?`<button class="s" onclick="tpl('${k}')">Template</button><button class="s" onclick="$('#fi').click()">Import Excel</button><input type="file" id="fi" hidden accept=".xlsx,.xls,.csv" onchange="imp('${k}',this)">`:''}</div>${can('edit')?'<p class="mu noprint" style="margin:0 0 8px;font-size:12px">Tip: click any cell to edit it directly. Press and hold a column title (or a field inside a card on the phone), then drag it to move it. On a computer: drag across cells to select them, Ctrl+C to copy, Ctrl+V to paste. <a href="#" onclick="colReset(tab);return false">Reset columns</a></p>':''}<div class="bar noprint" id="bk" style="margin-bottom:8px"></div><div class="w" id="tb"></div><div id="pgb" class="bar noprint" style="padding:10px 0;justify-content:center;align-items:center"></div>`;
 }
 function vrows(k){
  const rows=D[k].map((r,i)=>[{...r,...(k=='links'?calc(r):{})},i])
@@ -195,6 +197,7 @@ function vrows(k){
 }
 function psSel(){return`<select class="ps" title="Rows per page" onchange="setPS(this.value)">${[10,25,50,100,200,0].map(n=>`<option value="${n}" ${PS==n?'selected':''}>${n?n+' '+tr('per page'):tr('All')}</option>`).join('')}</select>`}
 function tbl(k,rs){
+ SELX=null;
  const tb0=$('#tb'),st0=tb0&&rs!==0?[tb0.scrollTop,tb0.scrollLeft]:null;
  const f=T[k].f,names=Object.fromEntries(f.map(x=>[x[0],x[1]]));names.km='Distance (km)';names.az='Azimuth';names.files='Photo report file';
  const rows=vrows(k),sh=cols(k);
@@ -230,7 +233,7 @@ function sv(){
  if(!r.id)return alert(tr('ID is required.'));
  const c=T[k].cd;if(c){if(cdOn(c,r[c[0]])&&!r[c[2]])r[c[2]]=NR;if(!cdOn(c,r[c[0]]))r[c[2]]=''}
  if(dupe(k,r,i))return alert(tr(DKM[k]||'This ID already exists.'));
- r._u=tdy();if(i<0){r._c=tdy();r._o=Date.now();mkKey(k,r);D[k].push(r);pg=1e6}else{const o0=D[k][i];D[k][i]={...o0,...r};if(o0._k==null&&String(o0.id)!==String(r.id))D[k][i]._k=String(o0.id)}
+ if(k!='tags')rtdAsk(k,r);r._u=tdy();if(i<0){r._c=tdy();r._o=Date.now();mkKey(k,r);D[k].unshift(r);pg=0}else{const o0=D[k][i];D[k][i]={...o0,...r};if(o0._k==null&&String(o0.id)!==String(r.id))D[k][i]._k=String(o0.id)}
  logA(i<0?'Added':'Edited',k,r.id);save();$('#m').close();render();
 }
 function pin(k,i){ft=D[k][i].id;fs='';q='';tab='map';render()}
@@ -282,12 +285,13 @@ function render(){
  if(!me){$('#nav').innerHTML='';$('#main').innerHTML='';return BOOT?($('#lg').className='on',$('#lg').innerHTML='<div class="c">Loading...</div>'):PEND?pendView():loginView()}
  if((tab=='users'||tab=='log')&&!can('users'))tab='dash';
  if(tab=='trash'&&!can('edit'))tab='home';
+ if(tab=='rtd'&&!can('edit'))tab='home';
  if(['sites','links','tags'].includes(tab)&&!okp(tab))tab='home';
  purge();
- $('#nav').innerHTML=[['home','Home'],['dash','Dashboard'],['sites','Sites'],['links','Microwave'],['tags','TAGs'],['map','Map']].filter(([id])=>!['sites','links','tags'].includes(id)||okp(id)).concat(can('edit')?[['trash','Trash']]:[]).concat(can('users')?[['users','Users'],['log','Activity']]:[]).map(([id,l])=>`<button class="${tab==id?'on':''}" onclick="tab='${id}';q='';fs='';ft='';pg=0;so=null;render()"><span>${NI[id]}</span><em>${l}</em></button>`).join('');
- $('#pt').innerHTML='<span>'+NI[tab]+'</span> '+{home:'Home',dash:'Dashboard',sites:'Sites',links:'Microwave',tags:'TAGs',map:'Map',trash:'Trash',users:'Users',log:'Activity'}[tab];
- $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?actView():tab=='trash'?trashView():list(tab);
- if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);else if(tab=='log'){actFill();loadChanges().then(actFill)}
+ $('#nav').innerHTML=[['home','Home'],['dash','Dashboard'],['sites','Sites'],['links','Microwave'],['tags','TAGs'],['map','Map']].filter(([id])=>!['sites','links','tags'].includes(id)||okp(id)).concat(can('edit')?[['rtd','RTD'],['trash','Trash']]:[]).concat(can('users')?[['users','Users'],['log','Activity']]:[]).map(([id,l])=>`<button class="${tab==id?'on':''}" onclick="tab='${id}';q='';fs='';ft='';pg=0;so=null;render()"><span>${NI[id]}</span><em>${l}</em></button>`).join('');
+ $('#pt').innerHTML='<span>'+NI[tab]+'</span> '+{home:'Home',dash:'Dashboard',sites:'Sites',links:'Microwave',tags:'TAGs',map:'Map',rtd:'RTD',trash:'Trash',users:'Users',log:'Activity'}[tab];
+ $('#main').innerHTML=tab=='home'?homeView():tab=='dash'?dash():tab=='map'?mapView():tab=='users'?usersView():tab=='log'?actView():tab=='trash'?trashView():tab=='rtd'?rtdView():list(tab);
+ if(tab=='dash')dfill();else if(tab=='map')drawMap();else if(tab=='sites'||tab=='links'||tab=='tags')tbl(tab);else if(tab=='log'){actFill();loadChanges().then(actFill)}else if(tab=='rtd')rtdFill();
  $('#sb').classList.remove('open');
  if(LT==tab){window.scrollTo(0,sy);const t1=$('#tb');if(t1&&ts){t1.scrollTop=ts[0];t1.scrollLeft=ts[1]}}else window.scrollTo(0,0);
  LT=tab;
@@ -323,8 +327,8 @@ async function loadAll(){
  const rows=[];
  for(let f=0;;f+=1000){const {data,error}=await SB.from('records').select('kind,id,data,created_at').order('created_at').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
  const n={sites:[],links:[],tags:[]};SD=new Map();let mig=0;
- rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;if(r.id==null)r.id=x.id;if(x.id!==String(r.id))r._k=x.id;const s0=sj(r);if(x.kind=='sites'&&r.photo=='Done and uploaded'){r.photo='Uploaded';mig=1}n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:s0})});
- D=n;['sites','links','tags'].forEach(k=>D[k].sort((a,b)=>(a._o||0)-(b._o||0)));if(mig&&can('edit'))setTimeout(save,300);await loadTrash();await loadChanges();
+ rows.forEach(x=>{if(!n[x.kind])return;const r=x.data;if(r.id==null)r.id=x.id;if(x.id!==String(r.id))r._k=x.id;const s0=sj(r);if(x.kind=='sites'&&r.photo=='Done and uploaded'){r.photo='Uploaded';mig=1}IXM.set(r,n[x.kind].length);n[x.kind].push(r);SD.set(x.kind+'|'+x.id,{k:x.kind,id:x.id,s:s0})});
+ D=n;['sites','links','tags'].forEach(k=>D[k].sort((a,b)=>{const ao=a._o||0,bo=b._o||0;return ao!==bo?bo-ao:(IXM.get(b)||0)-(IXM.get(a)||0)}));if(mig&&can('edit'))setTimeout(save,300);await loadTrash();await loadChanges();await loadRtd();
  if(can('edit')){const {data}=await SB.from('activity').select('*').order('at',{ascending:false}).limit(300);LG=(data||[]).map(x=>({t:x.at,u:x.username,a:x.action,k:x.kind,id:x.ref||''}))}
 }
 async function sync(){
@@ -340,6 +344,7 @@ async function sync(){
   for(const [ky,v] of del){const {error}=await SB.from('records').delete().eq('kind',v.k).eq('id',v.id);if(error)throw error;SD.delete(ky)}
   for(const u of dt){const {error}=await SB.from('trash').delete().eq('uid',u);if(error)throw error;TS.delete(u)}
   if(nt.length)await loadTrash();
+ await rtdPush();
  }while(again)}
  catch(e){busy=false;again=false;alert(tr('Could not save. Your changes were reverted.')+'\n'+(e.message||''));try{await loadAll()}catch(x){}render()}
  busy=false;
@@ -487,7 +492,7 @@ async function imp(k,inp){
  try{
   const wb=XLSX.read(await file.arrayBuffer()),
   rows=XLSX.utils.sheet_to_json(wb.Sheets.Data||wb.Sheets[wb.SheetNames[0]],{defval:''}),
-  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;const bad={};let oc=Date.now();
+  m=Object.fromEntries(T[k].f.map(([n,l])=>[l.toLowerCase(),n]));let a=0,u=0,s=0;const bad={},news=[];let oc=Date.now()+rows.length;
   rows.forEach(row=>{
    const r={};Object.keys(row).forEach(h=>{const n=m[h.trim().toLowerCase()];if(n)r[n]=String(row[h]).trim()});
    if(r.photo&&r.photo.toLowerCase()=='done and uploaded')r.photo='Uploaded';
@@ -499,10 +504,10 @@ async function imp(k,inp){
    if(r.map==='')delete r.map;else if(r.map)r.map=/^(no|n|0|false|لا)$/i.test(r.map)?'No':'Yes';
    if(k=='links'&&!r.city){const g=linkGov(r);if(g)r.city=g}
    if(k=='sites'&&!r.gov){const g=govAt(r.lat,r.lon);if(g)r.gov=g}
-   if(k=='sites'&&!r.gov){const g=govAt(r.lat,r.lon);if(g)r.gov=g}
-   const i=D[k].findIndex(x=>String(x.id)==String(r.id)&&(!DK[k]||(x[DK[k]]||'').toLowerCase()==(r[DK[k]]||'').toLowerCase()));
-   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else{const o={status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy(),_o:oc++};mkKey(k,o);D[k].push(o);a++}
+   const mt=x=>String(x.id)==String(r.id)&&(!DK[k]||(x[DK[k]]||'').toLowerCase()==(r[DK[k]]||'').toLowerCase()),i=D[k].findIndex(mt),ni=news.findIndex(mt);
+   if(i>=0){D[k][i]={...D[k][i],...r,_u:tdy()};u++}else if(ni>=0){Object.assign(news[ni],r,{_u:tdy()});u++}else{const o={status:'Pending',map:'Yes',...r,_c:tdy(),_u:tdy(),_o:oc--};fillLoc(k,o);if(news.some(x=>kid(x)==String(o.id)))o._k=String(o.id)+'~'+Math.random().toString(36).slice(2,6);else mkKey(k,o);news.push(o);a++}
   });
+  D[k].unshift(...news);
   const wr=Object.entries(bad).map(([n,c])=>((T[k].f.find(x=>x[0]==n)||[0,n])[1])+': '+c).join(', ');
   save();logA('Imported',k,'+'+a+' ~'+u);render();
   alert((lang=='ar'?`تمت الإضافة: ${a}، التحديث: ${u}، التخطي: ${s}`:`Added ${a}, updated ${u}, skipped ${s}.`)+(wr?'\n\n'+(lang=='ar'?'قيم غير معروفة (انحطت Pending أو فاضية): ':'Unrecognized values (set to Pending or left empty): ')+wr:''));
@@ -512,7 +517,7 @@ async function imp(k,inp){
 const SV=d=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,
 IC={globe:SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>'),out:SV('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>'),key:SV('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>')},
 TH={light:'#e8edf3',dark:'#17212b',midnight:'#4b3fb0',sepia:'#d9c29a'},
-NI={trash:'🗑️',tags:'🏷️',home:'🏠',dash:'📊',sites:'🗼',links:'📡',map:'🗺️',users:'👥',log:'📜'},
+NI={rtd:'🧭',trash:'🗑️',tags:'🏷️',home:'🏠',dash:'📊',sites:'🗼',links:'📡',map:'🗺️',users:'👥',log:'📜'},
 P=['#2a7fd4','#2e9e5b','#d98e04','#d1453b','#8b5cf6','#06b6d4','#ec4899','#84cc16'];
 let th=localStorage.getItem('mfc_theme')||'light';
 document.documentElement.dataset.theme=th;
@@ -615,6 +620,8 @@ function ic(k,i,c,v){
  if(cd&&c==cd[2]&&!v)v=NR;
  r._u=tdy();if(c=='id'&&r._k==null)r._k=String(r.id);r[c]=v;if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,v)?why:'';
  if(k=='links'&&c=='id'){const p=splitId(v);if(p){r.a=p[0];r.b=p[1]}}
+ if(c=='id'||(k=='links'&&(c=='a'||c=='b')))fillLoc(k,r);
+ if((k=='sites'&&(c=='lat'||c=='lon'))||(k=='links'&&['la','oa','lb','ob'].includes(c)))rtdAsk(k,r);
  if(!r.city&&k=='links'&&['la','oa','lb','ob'].includes(c)){const g=linkGov(r);if(g)r.city=g}
  if(!r.gov&&k=='sites'&&(c=='lat'||c=='lon')){const g=govAt(r.lat,r.lon);if(g)r.gov=g}
  logA('Edited',k,r.id);save();render();
@@ -770,7 +777,7 @@ let CO;try{CO=JSON.parse(localStorage.getItem('mfc_co'))}catch(e){}CO=CO||{};
 const saveCO=()=>{try{localStorage.setItem('mfc_co',JSON.stringify(CO))}catch(e){}};
 function cols(k){const def=T[k].show,sv=(CO[k]||[]).filter(c=>def.includes(c));return[...sv,...def.filter(c=>!sv.includes(c))]}
 function colReset(k){delete CO[k];saveCO();tbl(k,0)}
-Object.assign(AR,{'Auto (from location)':'تلقائي (من الموقع)','No location to detect the governorate':'ما كو موقع لتحديد المحافظة','Tip: click any cell to edit it directly. Press and hold a column title (or a field inside a card on the phone), then drag it to move it.':'تلميح: اضغط على أي خانة لتعديلها مباشرة. اضغط مطولاً على عنوان العمود (أو على أي حقل داخل البطاقة بالتلفون) واسحبه لتحريكه.','Reset columns':'إعادة ترتيب الأعمدة'});
+Object.assign(AR,{'Auto (from location)':'تلقائي (من الموقع)','No location to detect the governorate':'ما كو موقع لتحديد المحافظة','Tip: click any cell to edit it directly. Press and hold a column title (or a field inside a card on the phone), then drag it to move it. On a computer: drag across cells to select them, Ctrl+C to copy, Ctrl+V to paste.':'تلميح: اضغط على أي خانة لتعديلها مباشرة. اضغط مطولاً على عنوان العمود (أو على أي حقل داخل البطاقة بالتلفون) واسحبه لتحريكه. بالكمبيوتر: اسحب على الخانات لتحديدها، Ctrl+C للنسخ وCtrl+V للصق.','Reset columns':'إعادة ترتيب الأعمدة'});
 function govFor(k,r){return k=='links'?linkGov(r):k=='sites'?govAt(r.lat,r.lon):''}
 function govAuto(el){
  if(el.value!='__auto')return;const k=ed&&ed[0],v=id=>$('#f_'+id).value;
@@ -828,6 +835,273 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('pointerup',()=>{if(CD)cdEnd(true)});
 document.addEventListener('pointercancel',()=>{if(CD)cdEnd(false)});
 document.addEventListener('touchmove',e=>{if(CD&&CD.on)e.preventDefault()},{passive:false});
+/* ===== location from existing records, suggestions, cell selection ===== */
+const IXM=new WeakMap();
+Object.assign(AR,{'Copied':'اننسخ','Enter a valid coordinate.':'اكتب إحداثية صحيحة.'});
+function fillLoc(k,r){
+ if(k=='sites'){if(!r.lat&&!r.lon){const l=siteLoc(r.id,r);if(l){r.lat=l.lat;r.lon=l.lon;if(!r.gov&&l.gov)r.gov=l.gov}}if(!r.gov){const g=govAt(r.lat,r.lon);if(g)r.gov=g}}
+ else if(k=='links'){[['a','la','oa'],['b','lb','ob']].forEach(([s,la,oa])=>{if(!r[la]&&!r[oa]){const l=siteLoc(r[s],r);if(l){r[la]=l.lat;r[oa]=l.lon}}});if(!r.city){const g=linkGov(r);if(g)r.city=g}}
+}
+function autoLoc(){
+ if(!ed)return;const k=ed[0],skip=ed[1]>=0?D[k][ed[1]]:null,g=id=>$('#f_'+id),setIf=(id,v)=>{if(g(id)&&!g(id).value&&v!=null&&v!=='')g(id).value=v};
+ if(k=='sites'){const l=siteLoc(g('id').value,skip);if(l){setIf('lat',l.lat);setIf('lon',l.lon);setIf('gov',l.gov)}autoGovS()}
+ else if(k=='links'){[['a','la','oa'],['b','lb','ob']].forEach(([s,la,oa])=>{const l=siteLoc(g(s)?g(s).value:'',skip);if(l){setIf(la,l.lat);setIf(oa,l.lon)}});autoGov()}
+}
+document.addEventListener('input',e=>{if(ed&&e.target&&['f_id','f_a','f_b'].includes(e.target.id)&&(ed[0]=='links'||(ed[0]=='sites'&&e.target.id=='f_id')))autoLoc()});
+/* suggestions while typing (Tab or Enter accepts) */
+let SG=null;
+const SGSKIP=new Set(['id','smp','idate','lat','lon','la','oa','lb','ob','a','b']);
+function sgField(el){
+ if(!el||el.tagName!='INPUT'||(el.type&&el.type!='text'))return null;let k,c;
+ if(el.id=='ie'){const td=el.closest('td');if(!td||!td.dataset.k)return null;k=td.dataset.k;c=td.dataset.c}
+ else if(el.id&&el.id.startsWith('f_')&&ed){k=ed[0];c=el.id.slice(2)}else return null;
+ const f=T[k]&&T[k].f.find(x=>x[0]==c);return!f||(f[2]&&f[2]!=='sn')||SGSKIP.has(c)?null:[k,c];
+}
+function sgVals(k,c,q){
+ const m=new Map();D[k].forEach(r=>{const v=r[c];if(typeof v=='string'&&v.trim())m.set(v.toLowerCase(),v)});
+ const lq=q.toLowerCase(),a=[...m.values()];
+ return[...a.filter(v=>v.toLowerCase().startsWith(lq)&&v.toLowerCase()!=lq).sort(),...a.filter(v=>!v.toLowerCase().startsWith(lq)&&v.toLowerCase().includes(lq)).sort()].slice(0,6);
+}
+function sgHide(){if(SG){SG.box.remove();SG=null}}
+function sgShow(el){
+ const fc=sgField(el);if(!fc||!el.value.trim())return sgHide();
+ const list=sgVals(fc[0],fc[1],el.value.trim());if(!list.length)return sgHide();
+ if(!SG||SG.el!==el){sgHide();const b=document.createElement('div');b.className='sgp';(el.closest('dialog')||document.body).appendChild(b);SG={el,box:b,list:[],sel:0}}
+ SG.list=list;SG.sel=0;const r=el.getBoundingClientRect();SG.box.style.cssText='left:'+r.left+'px;top:'+(r.bottom+2)+'px;min-width:'+r.width+'px';
+ SG.box.innerHTML=list.map((v,i)=>`<div class="${i?'':'on'}" data-i="${i}">${esc(v)}</div>`).join('');
+}
+function sgPick(i){if(!SG)return;const el=SG.el;el.value=SG.list[i];sgHide();el.focus()}
+document.addEventListener('input',e=>sgShow(e.target));
+document.addEventListener('keydown',e=>{
+ if(!SG)return;
+ if(e.key=='Tab'||e.key=='Enter'){e.preventDefault();e.stopPropagation();sgPick(SG.sel)}
+ else if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();SG.sel=(SG.sel+(e.key=='ArrowDown'?1:SG.list.length-1))%SG.list.length;[...SG.box.children].forEach((d,i)=>d.classList.toggle('on',i==SG.sel))}
+ else if(e.key=='Escape'){e.preventDefault();e.stopPropagation();sgHide()}
+},true);
+['mousedown','touchstart'].forEach(t=>document.addEventListener(t,e=>{const d=e.target.closest&&e.target.closest('.sgp div');if(d&&SG){e.preventDefault();sgPick(+d.dataset.i)}},{capture:true,passive:false}));
+document.addEventListener('focusout',e=>{if(SG&&e.target===SG.el)setTimeout(sgHide,0)});
+/* select cells with the mouse (or Shift+click), Ctrl+C to copy, Ctrl+V to paste */
+let SELX=null,ANC=null,SELUP=0,SPT=null;
+const tcell=el=>el&&el.closest&&el.closest('#tb td[data-col]'),
+isCard=()=>!!(window.matchMedia&&matchMedia('(max-width:700px)').matches),
+trows=()=>{const t=$('#tb table');return t?[...t.rows].slice(1):[]},
+tcells=tr=>[...tr.querySelectorAll('td[data-col]')];
+function cpos(td){const tr=td.closest('tr');return{r:trows().indexOf(tr),c:tcells(tr).indexOf(td)}}
+function selRange(){if(!SELX)return null;const a=SELX.a,b=SELX.b;return{r1:Math.min(a.r,b.r),r2:Math.max(a.r,b.r),c1:Math.min(a.c,b.c),c2:Math.max(a.c,b.c)}}
+function selDraw(){
+ document.querySelectorAll('#tb td.csel').forEach(x=>x.classList.remove('csel'));
+ const g=selRange();if(!g)return;const rows=trows();
+ for(let i=g.r1;i<=g.r2;i++){const cs=rows[i]?tcells(rows[i]):[];for(let j=g.c1;j<=g.c2;j++)if(cs[j])cs[j].classList.add('csel')}
+}
+document.addEventListener('pointerdown',e=>{
+ const td=tcell(e.target);
+ if(!td){if(SELX&&!(e.target.closest&&e.target.closest('#tb'))){SELX=null;selDraw()}return}
+ if(e.pointerType!='mouse'||e.button!==0||isCard()||e.target.closest('input,select,textarea,button'))return;
+ if(!e.shiftKey){ANC=cpos(td);SELX=null;selDraw();SPT={td}}
+});
+document.addEventListener('pointermove',e=>{
+ if(!SPT||!(e.buttons&1)||!ANC)return;
+ const t=tcell(document.elementFromPoint(e.clientX,e.clientY));
+ if(t&&t!==SPT.td){SELX={a:ANC,b:cpos(t)};SELUP=Date.now();document.body.classList.add('dgg');selDraw()}
+});
+document.addEventListener('pointerup',()=>{SPT=null;if(!CD)document.body.classList.remove('dgg')});
+document.addEventListener('click',e=>{
+ const td=tcell(e.target);if(!td||e.target.closest('input,select,textarea,button'))return;
+ if(Date.now()-SELUP<400){e.stopPropagation();e.preventDefault();return}
+ if(e.shiftKey&&ANC){SELX={a:ANC,b:cpos(td)};selDraw();e.stopPropagation();e.preventDefault()}
+},true);
+function selText(){
+ const g=selRange();if(!g)return'';const rows=trows(),out=[];
+ for(let i=g.r1;i<=g.r2;i++){const cs=rows[i]?tcells(rows[i]):[],line=[];for(let j=g.c1;j<=g.c2;j++){const c=cs[j];line.push(c&&c.dataset.col!='files'?c.textContent.trim():'')}out.push(line.join('\t'))}
+ return out.join('\n');
+}
+document.addEventListener('keydown',e=>{
+ if(e.key=='Escape'&&SELX){SELX=null;selDraw()}
+ if((e.ctrlKey||e.metaKey)&&(e.key||'').toLowerCase()=='c'&&SELX&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+  e.preventDefault();const t=selText();if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast(tr('Copied')),()=>{});
+ }
+});
+function setCell(k,r,c,val){
+ const f=T[k].f.find(x=>x[0]==c);if(!f||!can('edit'))return 0;
+ const t=f[2];val=String(val==null?'':val).trim();
+ if(c=='id'){if(!val||dupe(k,{...r,id:val},D[k].indexOf(r)))return 0;if(r._k==null)r._k=String(r.id)}
+ else if(c==DK[k]&&dupe(k,{...r,[c]:val},D[k].indexOf(r)))return 0;
+ if(t=='st'){const sy=SYN[val.toLowerCase()];if(val&&!sy)return 0;val=sy||''}
+ else if(t=='yn'){const m=/^(yes|y|1|true|نعم)$/i.test(val)?'Yes':/^(no|n|0|false|لا)$/i.test(val)?'No':'';if(!m)return 0;val=m}
+ else if(t=='n'){val=val.replace(/°/g,'').trim();if(val&&isNaN(parseFloat(val)))return 0}
+ else if(t=='d'){if(val&&!/^\d{4}-\d{2}-\d{2}$/.test(val))return 0}
+ else if(Array.isArray(t)&&val){
+  if(val.toLowerCase()=='auto'||val=='__auto'){val=govFor(k,r);if(!val)return 0}
+  else{const m=t.find(o=>o.toLowerCase()==val.toLowerCase());if(m)val=m;else if(c!='sol')return 0}
+ }
+ r[c]=val;r._u=tdy();
+ const cd=T[k].cd;if(cd&&c==cd[0])r[cd[2]]=cdOn(cd,val)?(r[cd[2]]||NR):'';
+ if(k=='links'&&c=='id'){const p=splitId(val);if(p){r.a=p[0];r.b=p[1]}}
+ return 1;
+}
+function pasteDone(ok,bad){if(ok)save();render();toast(lang=='ar'?'انلصق '+ok+' خلية'+(bad?'، وتخطّى '+bad:''):'Pasted '+ok+' cells'+(bad?', skipped '+bad:''))}
+function pasteBlock(p,txt){
+ const k=tab,rows=trows();let ok=0,bad=0;
+ txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(l=>l.split('\t')).forEach((cells,di)=>{
+  const tr=rows[p.r+di];if(!tr)return;const ti=tr.querySelector('td[data-i]');if(!ti)return;const rec=D[k][+ti.dataset.i],tds=tcells(tr);
+  cells.forEach((v,dj)=>{const td=tds[p.c+dj];if(td)setCell(k,rec,td.dataset.col,v)?ok++:bad++});
+ });
+ pasteDone(ok,bad);
+}
+function pasteFill(g,v){
+ const k=tab,rows=trows();let ok=0,bad=0;
+ for(let i=g.r1;i<=g.r2;i++){const tr=rows[i];if(!tr)continue;const ti=tr.querySelector('td[data-i]');if(!ti)continue;const rec=D[k][+ti.dataset.i],tds=tcells(tr);
+  for(let j=g.c1;j<=g.c2;j++)if(tds[j])setCell(k,rec,tds[j].dataset.col,v)?ok++:bad++}
+ pasteDone(ok,bad);
+}
+document.addEventListener('paste',e=>{
+ const txt=((e.clipboardData||window.clipboardData).getData('text')||'');if(!txt||!can('edit'))return;
+ const ae=document.activeElement,cell=ae&&ae.closest?ae.closest('#tb td[data-col]'):null,multi=/[\t\n]/.test(txt.replace(/\r?\n$/,'')),g=selRange();
+ if(cell){
+  if(ae.tagName=='INPUT'&&!multi)return;
+  e.preventDefault();ae.onblur=null;pasteBlock(cpos(cell),txt);return;
+ }
+ if(!g)return;
+ e.preventDefault();
+ if(!multi&&(g.r1!=g.r2||g.c1!=g.c2))pasteFill(g,txt.trim());else pasteBlock({r:g.r1,c:g.c1},txt);
+});
+/* ===== RTD: master list of site coordinates ===== */
+Object.assign(AR,{'RTD needs the database update (SQL).':'RTD يحتاج تحديث قاعدة البيانات (SQL).','+ Add site':'+ إضافة موقع','Import':'استيراد','Verified':'موثّق','Unverified':'غير موثّق','Verify':'توثيق','No data yet.':'لا توجد بيانات بعد.','Export RTD':'تصدير RTD','The file is empty.':'الملف فاضي.','Could not read this file.':'ما كدرت أقرا الملف.','Which column is which?':'أي عمود شنو؟','Site ID column':'عمود رقم الموقع','Latitude column':'عمود خط العرض','Longitude column':'عمود خط الطول','Continue':'متابعة','Import RTD':'استيراد RTD','Apply':'تطبيق','Changed coordinates (tick the ones to update)':'إحداثيات مختلفة (أشّر اللي تريد تحدّثها)','Site ID':'رقم الموقع','Latitude':'خط العرض','Longitude':'خط الطول','Distance':'المسافة','Current':'الحالي','New':'الجديد','RTD has':'RTD فيه','away':'بعيد','OK = use the RTD coordinates, Cancel = keep yours.':'موافق = استعمل إحداثيات RTD، إلغاء = خلّي إحداثياتك.'});
+let RT=new Map(),RTERR=false,RQ='',RP=0,RTA=null,RTP=null;
+const nid=v=>{v=String(v==null?'':v).trim().replace(/\s+/g,'').replace(/\.0+$/,'');if(/^\d+$/.test(v))v=v.replace(/^0+(?=\d)/,'');return v.toUpperCase()},
+okc=(a,b)=>a!==''&&a!=null&&b!==''&&b!=null&&!isNaN(parseFloat(a))&&!isNaN(parseFloat(b)),
+pcoord=v=>{if(typeof v=='number')return v;const n=parseFloat(String(v==null?'':v).replace(/[°\s]/g,'').replace(',','.'));return isNaN(n)?NaN:n},
+hav=(a,b,c,d)=>{const t=x=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+async function loadRtd(){
+ RT=new Map();RTERR=false;if(!SB||!can('edit'))return;
+ for(let f=0;;f+=1000){const {data,error}=await SB.from('rtd').select('site_id,lat,lon,verified').order('site_id').range(f,f+999);if(error){RTERR=true;return}data.forEach(x=>RT.set(x.site_id,{lat:x.lat,lon:x.lon,v:x.verified}));if(data.length<1000)break}
+}
+async function rtdPush(){
+ if(!SB||!can('edit')||RTERR)return;
+ const add=[],chk=(id,la,lo)=>{const k=nid(id);if(!k||RT.has(k)||!okc(la,lo))return;const x={lat:parseFloat(la),lon:parseFloat(lo)};if(Math.abs(x.lat)>90||Math.abs(x.lon)>180)return;RT.set(k,{...x,v:false});add.push({site_id:k,...x,verified:false,source:'tracker'})};
+ D.sites.forEach(s=>chk(s.id,s.lat,s.lon));D.links.forEach(l=>{chk(l.a,l.la,l.oa);chk(l.b,l.lb,l.ob)});
+ if(!add.length)return;
+ try{for(let i=0;i<add.length;i+=500){const {error}=await SB.from('rtd').upsert(add.slice(i,i+500),{onConflict:'site_id',ignoreDuplicates:true});if(error)throw error}}
+ catch(e){add.forEach(x=>RT.delete(x.site_id));RTERR=true}
+}
+function siteLoc(id,skip){
+ const q=nid(id);if(!q)return null;
+ const e=RT.get(q);if(e)return{lat:String(e.lat),lon:String(e.lon),gov:''};
+ for(const s of D.sites)if(s!==skip&&nid(s.id)==q&&okc(s.lat,s.lon))return{lat:s.lat,lon:s.lon,gov:s.gov||''};
+ for(const l of D.links){if(l===skip)continue;if(nid(l.a)==q&&okc(l.la,l.oa))return{lat:l.la,lon:l.oa,gov:''};if(nid(l.b)==q&&okc(l.lb,l.ob))return{lat:l.lb,lon:l.ob,gov:''}}
+ return null;
+}
+function rtdAsk(k,r){
+ const pairs=k=='sites'?[[r.id,'lat','lon']]:k=='links'?[[r.a,'la','oa'],[r.b,'lb','ob']]:[];
+ pairs.forEach(([id,la,lo])=>{
+  const e=RT.get(nid(id));if(!e||!okc(r[la],r[lo]))return;
+  const d=hav(parseFloat(r[la]),parseFloat(r[lo]),e.lat,e.lon);
+  if(d>0.3&&confirm(id+': '+tr('RTD has')+' '+e.lat+', '+e.lon+' ('+Math.round(d*1000)+' m '+tr('away')+').\n'+tr('OK = use the RTD coordinates, Cancel = keep yours.'))){r[la]=String(e.lat);r[lo]=String(e.lon)}
+ });
+}
+/* page */
+function rtdView(){
+ if(RTERR&&!RT.size)return`<div class="em">${esc(tr('RTD needs the database update (SQL).'))}</div>`;
+ return`<div class="bar noprint"><input id="rq" placeholder="Search ID..." value="${esc(RQ)}" oninput="RQ=this.value;RP=0;rtdFill()"><button class="p" onclick="rtdAdd()">+ Add site</button><button class="s" onclick="$('#rfi').click()">Import</button><input type="file" id="rfi" hidden accept=".xlsx,.xls,.csv" onchange="rtdImport(this)"><button class="s" onclick="rtdExport()">Export</button></div><p class="mu" id="rs" style="margin:0 0 8px"></p><div class="w" id="rt"></div><div id="rpg" class="bar noprint" style="justify-content:center;padding:10px 0"></div>`;
+}
+function rtdFill(){
+ if(!$('#rt'))return;
+ const q=nid(RQ||''),all=[...RT.entries()].filter(([k])=>!q||k.includes(q)).sort((a,b)=>a[0]<b[0]?-1:1),tot=all.length,Z=100,pgs=Math.max(1,Math.ceil(tot/Z));
+ if(RP>=pgs)RP=pgs-1;if(RP<0)RP=0;
+ $('#rs').textContent=(lang=='ar'?'المجموع: ':'Total: ')+RT.size+(lang=='ar'?'  |  غير موثّق: ':'  |  Unverified: ')+[...RT.values()].filter(x=>!x.v).length;
+ $('#rt').innerHTML=tot?`<table><tr><th>Site ID</th><th>Latitude</th><th>Longitude</th><th>Status</th><th class="ac"></th></tr>${all.slice(RP*Z,RP*Z+Z).map(([k,v])=>`<tr><td>${esc(k)}</td><td data-rk="${esc(k)}" data-rf="lat">${v.lat}</td><td data-rk="${esc(k)}" data-rf="lon">${v.lon}</td><td>${v.v?'✓ '+tr('Verified'):'⚠ '+tr('Unverified')}</td><td class="ac">${v.v?'':`<button title="Verify" onclick="rtdVerify('${esc(k)}')">✔️</button>`}${can('del')?`<button title="Delete" onclick="rtdDel('${esc(k)}')">🗑️</button>`:''}</td></tr>`).join('')}</table>`:'<div class="em">No data yet.</div>';
+ $('#rpg').innerHTML=pgs>1?`<button class="s" ${RP<1?'disabled':''} onclick="RP--;rtdFill()">Previous</button><span class="mu">${tr('Page')} ${RP+1} / ${pgs} (${tot})</span><button class="s" ${RP>=pgs-1?'disabled':''} onclick="RP++;rtdFill()">Next</button>`:'';
+}
+document.addEventListener('click',e=>{const td=e.target.closest&&e.target.closest('#rt td[data-rk]');if(td&&!td.querySelector('input'))rtdEdit(td)});
+function rtdEdit(td){
+ const k=td.dataset.rk,f=td.dataset.rf,old=RT.get(k)[f];td.innerHTML=`<input id="rie" value="${old}" style="width:120px">`;const e=td.firstChild;e.focus();e.select();let d=0;
+ const fin=()=>{if(d)return;d=1;rtdSet(k,f,e.value)};
+ e.onblur=fin;e.onkeydown=ev=>{if(ev.key=='Enter')fin();if(ev.key=='Escape'){d=1;rtdFill()}};
+}
+async function rtdSet(k,f,val){
+ const n=pcoord(val),lim=f=='lat'?90:180;
+ if(isNaN(n)||Math.abs(n)>lim){alert(tr('Enter a valid coordinate.'));return rtdFill()}
+ if(n==RT.get(k)[f])return rtdFill();
+ const {error}=await SB.from('rtd').update({[f]:n,verified:true}).eq('site_id',k);
+ if(error){alert(error.message);return rtdFill()}
+ Object.assign(RT.get(k),{[f]:n,v:true});rtdFill();
+}
+async function rtdVerify(k){const {error}=await SB.from('rtd').update({verified:true}).eq('site_id',k);if(error)return alert(error.message);RT.get(k).v=true;rtdFill()}
+async function rtdDel(k){if(!can('del')||!confirm(tr('Delete')+' '+k+'?'))return;const {error}=await SB.from('rtd').delete().eq('site_id',k);if(error)return alert(error.message);RT.delete(k);rtdFill()}
+function rtdAdd(){
+ $('#m').innerHTML=`<h3 style="margin:0">${esc(tr('+ Add site'))}</h3><div class="fg"><div><label>Site ID</label><input id="ra1"></div><div><label>Latitude</label><input id="ra2"></div><div><label>Longitude</label><input id="ra3"></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="rtdAddSave()">Save</button></div>`;openM();
+}
+async function rtdAddSave(){
+ const k=nid($('#ra1').value),la=pcoord($('#ra2').value),lo=pcoord($('#ra3').value);
+ if(!k||isNaN(la)||isNaN(lo)||Math.abs(la)>90||Math.abs(lo)>180)return alert(tr('Enter a valid coordinate.'));
+ if(RT.has(k))return alert(tr('This ID already exists.'));
+ const {error}=await SB.from('rtd').insert({site_id:k,lat:la,lon:lo,verified:true,source:'manual'});if(error)return alert(error.message);
+ RT.set(k,{lat:la,lon:lo,v:true});$('#m').close();rtdFill();
+}
+/* export */
+function rtdExport(){
+ $('#m').innerHTML=`<h3 style="margin:0">${esc(tr('Export RTD'))}</h3><div class="exg"><button class="s" onclick="rtdOut('xlsx')"><span>📗</span> Excel (.xlsx)</button><button class="s" onclick="rtdOut('csv')"><span>📄</span> CSV</button></div><div style="text-align:end"><button class="s" onclick="$('#m').close()">Cancel</button></div>`;openM();
+}
+function rtdOut(kind){
+ const rows=[['Site ID','Latitude','Longitude'],...[...RT.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>[k,v.lat,v.lon])];$('#m').close();
+ if(kind=='xlsx'){if(typeof XLSX=='undefined')return alert(tr('Excel library did not load. Check the internet connection.'));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'RTD');XLSX.writeFile(wb,'RTD.xlsx')}
+ else dl(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}),'RTD.csv');
+}
+/* import: the header is the first non-empty row; then a merge preview */
+function rtdParse(rows){
+ const h=rows.findIndex(r=>r.some(c=>String(c).trim()!==''));if(h<0)return null;
+ const head=rows[h].map(c=>String(c).trim()),key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),find=fn=>head.findIndex(c=>c&&fn(key(c)));
+ return{h,head,rows:rows.slice(h+1),ci:{
+  id:find(k=>/^(site(code|id|no|number)?|code|id)$/.test(k)),
+  lat:find(k=>/^(lat|latitude|nactual|north|n)$/.test(k)||k.includes('lat')),
+  lon:find(k=>/^(lon|long|longitude|eactual|east|e)$/.test(k)||k.includes('lon'))}};
+}
+async function rtdImport(inp){
+ const f=inp.files[0];inp.value='';if(!f||!can('edit'))return;
+ if(typeof XLSX=='undefined')return alert(tr('Excel library did not load. Check the internet connection.'));
+ try{
+  const wb=XLSX.read(await f.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true}),p=rtdParse(rows);
+  if(!p)return alert(tr('The file is empty.'));RTP=p;
+  let mp={};try{mp=JSON.parse(localStorage.getItem('mfc_rtdmap')||'{}')}catch(e){}
+  if(mp[p.head.join('|')])p.ci=mp[p.head.join('|')];
+  if(p.ci.id<0||p.ci.lat<0||p.ci.lon<0)return rtdMap();
+  rtdPreview();
+ }catch(e){alert(tr('Could not read this file.'))}
+}
+function rtdMap(){
+ const p=RTP,opt=v=>p.head.map((h,i)=>`<option value="${i}" ${v==i?'selected':''}>${esc(h||'(col '+(i+1)+')')}</option>`).join('');
+ $('#m').innerHTML=`<h3 style="margin:0 0 8px">${esc(tr('Which column is which?'))}</h3><div class="fg"><div><label>Site ID column</label><select id="mi">${opt(p.ci.id)}</select></div><div><label>Latitude column</label><select id="ml">${opt(p.ci.lat)}</select></div><div><label>Longitude column</label><select id="mo">${opt(p.ci.lon)}</select></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="rtdMapOk()">Continue</button></div>`;openM();
+}
+function rtdMapOk(){
+ RTP.ci={id:+$('#mi').value,lat:+$('#ml').value,lon:+$('#mo').value};
+ try{const mp=JSON.parse(localStorage.getItem('mfc_rtdmap')||'{}');mp[RTP.head.join('|')]=RTP.ci;localStorage.setItem('mfc_rtdmap',JSON.stringify(mp))}catch(e){}
+ rtdPreview();
+}
+function rtdPreview(){
+ const p=RTP,c=p.ci,seen=new Map(),inv=[];let dup=0;
+ p.rows.forEach(r=>{
+  const id=nid(r[c.id]);if(!id)return;const la=pcoord(r[c.lat]),lo=pcoord(r[c.lon]);
+  if(isNaN(la)||isNaN(lo)||Math.abs(la)>90||Math.abs(lo)>180){inv.push(id);return}
+  if(seen.has(id)){dup++;return}seen.set(id,{id,lat:la,lon:lo});
+ });
+ const neu=[],same=[],ver=[],chg=[];
+ seen.forEach(x=>{const e=RT.get(x.id);if(!e)neu.push(x);else{const d=hav(e.lat,e.lon,x.lat,x.lon);if(d<=0.01){same.push(x);if(!e.v)ver.push(x)}else chg.push({...x,old:e,d})}});
+ RTA={neu,ver,chg};
+ $('#m').innerHTML=`<h3 style="margin:0 0 8px">${esc(tr('Import RTD'))}</h3>
+ <p style="margin:0 0 8px">${lang=='ar'?`<b>${neu.length}</b> جديد، <b>${same.length}</b> موجود بنفس الإحداثيات، <b>${chg.length}</b> مختلف، <b>${inv.length}</b> غير صالح${dup?`، <b>${dup}</b> مكرر بالملف (انتخطى)`:''}.`:`<b>${neu.length}</b> new, <b>${same.length}</b> already there, <b>${chg.length}</b> changed, <b>${inv.length}</b> invalid${dup?`, <b>${dup}</b> duplicated in the file (skipped)`:''}.`}</p>
+ ${chg.length?`<p class="mu" style="margin:0 0 6px">${esc(tr('Changed coordinates (tick the ones to update)'))}</p><div class="w" style="max-height:38vh"><table><tr><th></th><th>Site ID</th><th>Current</th><th>New</th><th>Distance</th></tr>${chg.slice(0,300).map((x,i)=>`<tr><td><input type="checkbox" id="rc${i}" style="width:auto"></td><td>${esc(x.id)}</td><td>${x.old.lat}, ${x.old.lon}</td><td>${x.lat}, ${x.lon}</td><td>${x.d<1?Math.round(x.d*1000)+' m':x.d.toFixed(1)+' km'}</td></tr>`).join('')}</table></div>`:''}
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="s" onclick="$('#m').close()">Cancel</button><button class="p" onclick="rtdApply()">Apply</button></div>`;
+ openM();
+}
+async function rtdApply(){
+ const a=RTA,up=[...a.neu,...a.ver,...a.chg.filter((x,i)=>$('#rc'+i)&&$('#rc'+i).checked)],nChg=a.chg.filter((x,i)=>$('#rc'+i)&&$('#rc'+i).checked).length;
+ try{
+  for(let i=0;i<up.length;i+=500){const {error}=await SB.from('rtd').upsert(up.slice(i,i+500).map(x=>({site_id:x.id,lat:x.lat,lon:x.lon,verified:true,source:'file'})),{onConflict:'site_id'});if(error)throw error}
+ }catch(e){return alert(e.message)}
+ up.forEach(x=>RT.set(x.id,{lat:x.lat,lon:x.lon,v:true}));
+ logA('Imported','data','RTD +'+a.neu.length+' ~'+nChg);$('#m').close();rtdFill();
+ toast(lang=='ar'?'انضاف '+a.neu.length+'، وتحدّث '+nChg:'Added '+a.neu.length+', updated '+nChg);
+}
 /* ===== export ===== */
 const NR='Reason not specified';
 Object.assign(AR,{'Export':'تصدير','All records':'كل السجلات','Current view (filtered)':'العرض الحالي (المفلتر)','Print':'طباعة','Reason not specified':'لم يحدد السبب'});
